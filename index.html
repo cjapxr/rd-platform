@@ -2398,6 +2398,7 @@
     async function ensureTaskDetailLoaded(taskId) {
       if (!taskId) return;
       if (!STATE.taskDetailCache[taskId]) {
+        showBusy("正在載入工作明細…");
         try {
           const res = await apiGet("task_detail", { taskId });
           if (res && res.status === "success") {
@@ -2409,6 +2410,7 @@
             }
           }
         } catch (e) { showToast("載入明細失敗：" + e.message); }
+        finally { hideBusy(); }
       } else {
         preloadActivityImages(STATE.taskDetailCache[taskId].activities || []);
       }
@@ -3974,6 +3976,7 @@
       renderPage();
       scrollMainTop();
       if (!STATE.taskDetailCache[taskId]) {
+        showBusy("正在載入工作明細…");
         try {
           const res = await apiGet("task_detail", { taskId });
           if (res && res.status === "success") {
@@ -3984,6 +3987,7 @@
             }
           }
         } catch (e) { showToast("載入明細失敗：" + e.message); }
+        finally { hideBusy(); }
       } else {
         preloadActivityImages(STATE.taskDetailCache[taskId].activities || []);
       }
@@ -5680,6 +5684,7 @@
       }
       STATE.reportDraft = null;
       renderPage();
+      showBusy("正在載入實驗報告…");
       try {
         const res = await apiGet("report_detail", { reportId });
         if (res && res.status === "success" && res.report) {
@@ -5691,6 +5696,7 @@
           }
         }
       } catch (e) { showToast("讀取實驗報告失敗：" + e.message); }
+      finally { hideBusy(); }
     }
 
     async function preloadReportImages(draft) {
