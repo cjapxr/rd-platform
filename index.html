@@ -102,6 +102,21 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
+    /* 手機自適應：100dvh、安全區留白、防止 iOS 點擊輸入框自動放大、精簡重複標題 */
+    @media (max-width: 1023px) {
+      #app-shell { height: 100dvh !important; }
+      #app-topbar { padding-top: env(safe-area-inset-top); min-height: calc(2.75rem + env(safe-area-inset-top)); height: auto !important; }
+      #app-sidebar, #app-inspector, #app-detail-pane { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
+      #main-scroll-area, #inspector-body, #detail-body { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
+      #center-header { padding: 0.45rem 0.75rem !important; min-height: 0 !important; gap: 0.4rem !important; }
+      #center-header h1 { display: none; }
+      #center-toolbar { padding: 0.4rem 0.75rem !important; }
+      input[type="text"], input[type="password"], input[type="email"], input[type="url"], input[type="number"], input[type="date"], select, textarea {
+        font-size: 16px !important;
+      }
+      #toast-bar { bottom: calc(1rem + env(safe-area-inset-bottom)); right: 0.75rem; left: 0.75rem; }
+    }
+
     /* 柔和輸入框焦點光暈 */
     input:focus, select:focus, textarea:focus {
       box-shadow: 0 0 0 3px rgba(52, 66, 75, 0.1);
@@ -253,7 +268,7 @@
         </button>
         <h2 id="topbar-title" class="text-[14px] font-semibold text-[#252320] truncate">專案總覽</h2>
       </div>
-      <button type="button" onclick="toggleMobileInspector(true)" class="px-2.5 py-1 rounded border border-[#CFCAC0] bg-white text-[12px] text-[#252320] font-medium">側欄 ⇤</button>
+      <button id="mobile-insp-open-btn" type="button" onclick="openMobileInspectorFromTopbar()" class="px-2.5 py-1.5 rounded border border-[#CFCAC0] bg-white text-[12px] text-[#252320] font-medium">側欄 ⇤</button>
     </header>
 
     <!-- 【左欄 Left】固定 190px 導覽軌（四欄展開時自動收斂為 52px 圖示軌） -->
@@ -261,7 +276,7 @@
       <div class="h-12 px-3.5 flex items-center justify-between border-b border-[#DDD8CE] shrink-0">
         <span id="sidebar-sys-name" class="sidebar-full-only text-[15px] font-semibold text-[#252320] truncate tracking-tight">研發平台</span>
         <button id="sidebar-collapse-btn" type="button" onclick="STATE.sidebarManualExpand=!STATE.sidebarManualExpand; applyLayoutMode();" class="hidden lg:inline-flex items-center justify-center w-6 h-6 rounded text-[#7F7A72] hover:text-[#252320] hover:bg-white/60 text-xs" title="展開／收合導覽欄">☰</button>
-        <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden text-[#7F7A72] hover:text-[#252320] p-1">✕</button>
+        <button type="button" onclick="toggleMobileSidebar(false)" class="lg:hidden text-[#7F7A72] hover:text-[#252320] min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg">✕</button>
       </div>
 
       <nav id="sidebar-nav" class="flex-1 px-2 py-3 space-y-0.5 overflow-y-auto text-[13.5px]"></nav>
@@ -297,22 +312,30 @@
     </aside>
 
     <!-- 【中欄 Center】單一主畫布（四欄開啟時動態調整寬度） -->
-    <div id="center-pane" class="flex-1 flex flex-col min-w-[340px] overflow-hidden bg-[#EFECE6]">
+    <div id="center-pane" class="flex-1 flex flex-col min-w-0 lg:min-w-[340px] overflow-hidden bg-[#EFECE6]">
       <div id="center-header" class="min-h-[48px] px-5 py-2 bg-[#F7F5F0] border-b border-[#DDD8CE] flex flex-wrap items-center justify-between gap-3 shrink-0 no-print"></div>
       <div id="center-toolbar" class="hidden px-5 py-2 bg-[#EFECE6] border-b border-[#DDD8CE] flex-wrap items-center justify-between gap-2 shrink-0 no-print"></div>
-      <main id="main-scroll-area" class="flex-1 overflow-y-auto px-4 sm:px-5 py-4">
+      <main id="main-scroll-area" class="flex-1 overflow-y-auto px-3 sm:px-5 py-3 sm:py-4">
         <div id="page-root" class="w-full"></div>
       </main>
     </div>
 
     <!-- 【第 3 欄 Right-1】工作欄／情境檢視器 -->
-    <aside id="app-inspector" class="fixed lg:static inset-y-0 right-0 z-40 translate-x-full lg:translate-x-0 transition-all duration-200 w-[340px] lg:w-[360px] xl:w-[440px] 2xl:w-[500px] shrink-0 bg-white border-l border-[#DDD8CE] flex flex-col overflow-hidden no-print">
+    <aside id="app-inspector" class="fixed lg:static inset-y-0 right-0 z-40 translate-x-full lg:translate-x-0 transition-all duration-200 w-full sm:w-[380px] lg:w-[360px] xl:w-[440px] 2xl:w-[500px] max-w-[100vw] shrink-0 bg-white border-l border-[#DDD8CE] flex flex-col overflow-hidden no-print">
+      <div id="mobile-insp-bar" class="lg:hidden h-11 px-3 bg-[#E9E5DD] border-b border-[#DDD8CE] flex items-center justify-between shrink-0">
+        <button type="button" onclick="closeMobileInspectorToCenter()" class="inline-flex items-center gap-1.5 px-2 py-1.5 -ml-1 rounded-lg text-[13.5px] font-medium text-[#252320] active:bg-white/70">← 返回中欄</button>
+        <span class="text-[11px] text-[#7F7A72]">向右滑也可返回</span>
+      </div>
       <div id="inspector-header" class="min-h-[48px] px-4 py-2 bg-[#F7F5F0] border-b border-[#DDD8CE] flex items-center justify-between gap-2 shrink-0 text-[13px]"></div>
       <div id="inspector-body" class="flex-1 overflow-y-auto p-4 space-y-3.5 text-[13px]"></div>
     </aside>
 
     <!-- 【第 4 欄 Right-2】細項欄（點擊工作開啟，與工作欄嚴格等寬，再點工作自動收回） -->
-    <aside id="app-detail-pane" class="hidden fixed lg:static inset-y-0 right-0 z-50 lg:z-auto transition-all duration-200 w-[340px] lg:w-[360px] xl:w-[400px] 2xl:w-[460px] shrink-0 bg-[#FCFBFA] border-l border-[#DDD8CE] flex flex-col overflow-hidden no-print">
+    <aside id="app-detail-pane" class="hidden fixed lg:static inset-y-0 right-0 z-50 lg:z-auto transition-all duration-200 w-full sm:w-[380px] lg:w-[360px] xl:w-[400px] 2xl:w-[460px] max-w-[100vw] shrink-0 bg-[#FCFBFA] border-l border-[#DDD8CE] flex flex-col overflow-hidden no-print">
+      <div id="mobile-det-bar" class="lg:hidden h-11 px-3 bg-[#E9E5DD] border-b border-[#DDD8CE] flex items-center justify-between shrink-0">
+        <button type="button" onclick="closeMobileDetailBack()" class="inline-flex items-center gap-1.5 px-2 py-1.5 -ml-1 rounded-lg text-[13.5px] font-medium text-[#252320] active:bg-white/70">← 返回專案</button>
+        <span class="text-[11px] text-[#7F7A72]">向右滑也可返回</span>
+      </div>
       <div id="detail-header" class="min-h-[48px] px-4 py-2 bg-[#F7F5F0] border-b border-[#DDD8CE] flex items-center justify-between gap-2 shrink-0 text-[13px]"></div>
       <div id="detail-body" class="flex-1 overflow-y-auto p-4 space-y-4 text-[13px]"></div>
     </aside>
@@ -331,7 +354,7 @@
       </div>
       <form onsubmit="submitProjectForm(event)" class="p-5 space-y-3.5">
         <input type="hidden" id="prj-id" />
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div class="col-span-2">
             <label class="block text-[#526068] mb-1">專案名稱 *</label>
             <input type="text" id="prj-name" required placeholder="例如：9PC-350 新一代控制器" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#34424B]" />
@@ -341,7 +364,7 @@
             <input type="text" id="prj-model" placeholder="9PC-350A" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg font-mono outline-none" />
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-[#526068] mb-1">專案類型</label>
             <select id="prj-category" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none">
@@ -358,7 +381,7 @@
             </select>
           </div>
         </div>
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div>
             <label class="block text-[#526068] mb-1">開發階段</label>
             <select id="prj-phase" onchange="checkProjectModalPhaseChange()" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none">
@@ -388,7 +411,7 @@
           <label class="block text-[#526068] mb-1">專案目標摘要</label>
           <textarea id="prj-summary" rows="2" placeholder="簡述開發或改良重點..." class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none"></textarea>
         </div>
-        <div class="grid grid-cols-3 gap-3 pt-1">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
           <div>
             <label class="block text-[#526068] mb-1">預設韌體負責人</label>
             <select id="prj-fw" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"></select>
@@ -430,7 +453,7 @@
       <div class="p-5 overflow-y-auto space-y-4">
         <form id="pp-form" onsubmit="submitProjectPhaseForm(event)" class="space-y-3.5">
           <input type="hidden" id="pp-prj-id" />
-          <div class="grid grid-cols-3 gap-3">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
               <label class="block text-[#526068] mb-1">開發階段</label>
               <select id="pp-phase" onchange="updatePpChangeHint()" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none">
@@ -489,7 +512,7 @@
           <span id="tsk-ctx-banner-text" class="text-[#262D30] font-medium truncate"></span>
           <button type="button" onclick="toggleTaskCtxSelects()" class="text-[#5E6B73] hover:text-[#1C2428] underline shrink-0">變更專案／領域</button>
         </div>
-        <div id="tsk-ctx-selects" class="grid grid-cols-3 gap-3">
+        <div id="tsk-ctx-selects" class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div id="tsk-prj-wrap" class="col-span-2">
             <label class="block text-[#526068] mb-1">所屬專案 *</label>
             <select id="tsk-prj" required onchange="syncTaskDefaultAssignee()" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"></select>
@@ -511,7 +534,7 @@
           <label class="block text-[#526068] mb-1">工作說明</label>
           <textarea id="tsk-desc" rows="2" placeholder="輸入需求目標或注意事項..." class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none"></textarea>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-[#526068] mb-1">負責工程師</label>
             <select id="tsk-assignee" onchange="this.dataset.userPicked='1'" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"></select>
@@ -526,7 +549,7 @@
             </select>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-[#526068] mb-1">需求天數 <span class="text-[#949EA5]">(工作天·動態排程)</span></label>
             <input type="number" id="tsk-rem-days" min="0" step="0.5" oninput="this.dataset.userEdited='1'" placeholder="例如：10（工作天）" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg font-mono outline-none focus:border-[#34424B]" />
@@ -550,7 +573,7 @@
               <option value="FAST2">套用快速 2 步（修改 → 驗證）</option>
             </select>
           </div>
-          <div class="grid grid-cols-3 gap-2">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <input type="text" id="tsk-init-ms-title" placeholder="例如：完成電路圖初版" class="col-span-2 px-2.5 py-1.5 border border-[#D3CEC4] rounded bg-white outline-none" />
             <input type="date" id="tsk-init-ms-due" onchange="syncInitMilestoneToEffort()" class="px-2 py-1.5 border border-[#D3CEC4] rounded bg-white font-mono outline-none" />
           </div>
@@ -660,7 +683,7 @@
           <label class="block text-[#526068] mb-1">2. 套用實驗樣本（或從空白開始）</label>
           <select id="new-lab-tpl" onchange="syncNewLabSuggestedTitle()" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"></select>
         </div>
-        <div class="grid grid-cols-3 gap-2.5">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div class="col-span-2">
             <label class="block text-[#526068] mb-1">3. 實驗報告名稱 *</label>
             <input type="text" id="new-lab-title" required oninput="this.dataset.userEdited='1'" placeholder="例如：9PC-350A DVT-2 電氣測試" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#34424B]" />
@@ -692,7 +715,7 @@
         </div>
         <div class="md:col-span-8 p-4 overflow-y-auto space-y-3">
           <input type="hidden" id="tpl-ed-id" />
-          <div class="grid grid-cols-3 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
             <div class="col-span-2"><label class="block text-[#526068] mb-1">樣本名稱 *</label><input type="text" id="tpl-ed-title" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg outline-none" /></div>
             <div><label class="block text-[#526068] mb-1">適用系列</label><input type="text" id="tpl-ed-model" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg outline-none" /></div>
           </div>
@@ -727,7 +750,7 @@
       </div>
       <form onsubmit="submitUserForm(event)" class="p-5 space-y-3">
         <input type="hidden" id="usr-old-account" />
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-[#526068] mb-1">帳號 *</label>
             <input type="text" id="usr-account" required class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg font-mono outline-none focus:border-[#34424B]" />
@@ -736,7 +759,7 @@
         </div>
         <div id="usr-rename-hint" class="hidden text-[11px] text-[#7A848A] -mt-1.5">變更帳號將自動同步更新該同仁所有專案、工作、實驗報告與通知紀錄。</div>
         <div><label class="block text-[#526068] mb-1">Email</label><input type="email" id="usr-email" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg font-mono outline-none" /></div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
             <label class="block text-[#526068] mb-1">工程領域</label>
             <select id="usr-group" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none">
@@ -755,7 +778,7 @@
             </select>
           </div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><label class="block text-[#526068] mb-1">直屬主管</label><select id="usr-mgr" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"></select></div>
           <div>
             <label class="block text-[#526068] mb-1">帳號狀態</label>
@@ -903,7 +926,7 @@
 
         <div class="space-y-2">
           <div class="text-[11px] font-medium text-[#526068]">或選擇內建圖示</div>
-          <div id="av-icon-grid" class="grid grid-cols-8 gap-1.5"></div>
+          <div id="av-icon-grid" class="grid grid-cols-5 sm:grid-cols-8 gap-1.5"></div>
         </div>
 
         <div class="space-y-2">
@@ -1032,13 +1055,13 @@
           </div>
           <div><label id="ntc-eff-lbl" class="block text-[#526068] mb-1">生效日</label><input type="date" id="ntc-eff" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg outline-none" /></div>
         </div>
-        <div id="ntc-ver-row" class="hidden grid grid-cols-2 gap-3 p-2.5 rounded-lg bg-[#F6F8F9] border border-[#E2E7EA]">
+        <div id="ntc-ver-row" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3 p-2.5 rounded-lg bg-[#F6F8F9] border border-[#E2E7EA]">
           <div id="ntc-fw-wrap"><label class="block text-[#526068] mb-1">發布後將機型「目前韌體」更新為</label><input type="text" id="ntc-fw" placeholder="例如 V1.03（留空不更新）" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg font-mono outline-none" /></div>
           <div id="ntc-pcb-wrap"><label class="block text-[#526068] mb-1">發布後將機型「目前 PCB」更新為</label><input type="text" id="ntc-pcb" placeholder="例如 Rev.C（留空不更新）" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg font-mono outline-none" /></div>
         </div>
         <div><label class="block text-[#526068] mb-1">通知內容 *（業務／工廠看得到）</label><textarea id="ntc-content" rows="5" required class="w-full px-3 py-2 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#34424B] leading-relaxed"></textarea></div>
         <div><label class="block text-[#8A612B] mb-1">內部備註（只有研發看得到，例如原因、替代料評估、專案關聯）</label><textarea id="ntc-internal" rows="2" class="w-full px-3 py-1.5 border border-dashed border-[#CFCAC0] rounded-lg outline-none focus:border-[#34424B]"></textarea></div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><label class="block text-[#526068] mb-1">附件連結（Google Drive 等）</label><input type="url" id="ntc-link" placeholder="https://" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg font-mono outline-none" /></div>
           <div><label class="block text-[#526068] mb-1">關聯專案（僅研發可見）</label><select id="ntc-project" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"></select></div>
         </div>
@@ -1084,15 +1107,15 @@
         <button type="button" onclick="closeModal('modal-model')" class="text-[#7A848A] hover:text-[#262D30]">✕</button>
       </div>
       <form onsubmit="submitModelForm(event)" class="p-5 space-y-3">
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><label class="block text-[#526068] mb-1">機型品號 *</label><input type="text" id="mdl-code" required class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg font-mono outline-none focus:border-[#34424B]" /></div>
           <div><label class="block text-[#526068] mb-1">機型名稱</label><input type="text" id="mdl-name" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none" /></div>
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><label class="block text-[#526068] mb-1">產品線</label><input type="text" id="mdl-line" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none" /></div>
           <div><label class="block text-[#526068] mb-1">研發負責人（提問會自動派給他）</label><select id="mdl-owner" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"></select></div>
         </div>
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div><label class="block text-[#526068] mb-1">目前韌體</label><input type="text" id="mdl-fw" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg font-mono outline-none" /></div>
           <div><label class="block text-[#526068] mb-1">目前 PCB</label><input type="text" id="mdl-pcb" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg font-mono outline-none" /></div>
           <div><label class="block text-[#526068] mb-1">生命週期</label><select id="mdl-life" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"></select></div>
@@ -1119,11 +1142,11 @@
       </div>
       <form onsubmit="submitPromoteIdea(event)" class="p-5 space-y-3">
         <div><label class="block text-[#526068] mb-1">專案名稱 *</label><input type="text" id="pi-name" required class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#34424B]" /></div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div><label class="block text-[#526068] mb-1">機種品號</label><input type="text" id="pi-model" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg font-mono outline-none" /></div>
           <div><label class="block text-[#526068] mb-1">專案類型</label><select id="pi-category" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"><option value="NPD">新產品開發</option><option value="SUSTAINING">上市改良</option></select></div>
         </div>
-        <div class="grid grid-cols-3 gap-3">
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
           <div><label class="block text-[#526068] mb-1">韌體負責</label><select id="pi-fw" class="w-full px-2 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"></select></div>
           <div><label class="block text-[#526068] mb-1">硬體負責</label><select id="pi-hw" class="w-full px-2 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"></select></div>
           <div><label class="block text-[#526068] mb-1">機構負責</label><select id="pi-me" class="w-full px-2 py-1.5 border border-[#D6D3CA] rounded-lg bg-white outline-none"></select></div>
@@ -1707,11 +1730,44 @@
       }
     }
 
+    function openMobileInspectorFromTopbar() {
+      toggleMobileSidebar(false);
+      STATE.rightOpen = true;
+      renderRightInspector();
+      const body = document.getElementById("inspector-body");
+      const hdr = document.getElementById("inspector-header");
+      if (body && !body.innerHTML.trim()) {
+        if (hdr) hdr.innerHTML = `<span class="font-semibold text-[#1C2428]">側欄資訊</span>`;
+        body.innerHTML = `<div class="py-10 text-center text-[13px] text-[#859096]">請先在中欄點選任一項目查看詳情，<br>或按左上角「← 返回中欄」／向右滑返回。</div>`;
+      }
+      toggleMobileInspector(true);
+    }
+
+    function closeMobileInspectorToCenter() {
+      STATE.rightOpen = false;
+      if (STATE.inspectorInfo) STATE.inspectorInfo = null;
+      if (STATE.inspectorTaskId && !STATE.selectedPrjId) STATE.inspectorTaskId = "";
+      toggleMobileInspector(false);
+      renderPage();
+    }
+
+    function closeMobileDetailBack() {
+      STATE.inspectorTaskId = "";
+      STATE.inspDelayMsId = "";
+      STATE.sidebarManualExpand = false;
+      const det = document.getElementById("app-detail-pane");
+      if (det) det.classList.add("hidden");
+      renderRightInspector();
+      if (window.innerWidth < 1024 && STATE.rightOpen) toggleMobileInspector(true);
+    }
+
     function toggleMobileInspector(open) {
       const pane = document.getElementById("app-inspector");
       const det = document.getElementById("app-detail-pane");
       const bd = document.getElementById("inspector-backdrop");
       if (!pane || !bd) return;
+      pane.style.transform = "";
+      if (det) det.style.transform = "";
       if (open) {
         pane.classList.remove("translate-x-full");
         bd.classList.remove("hidden");
@@ -10220,7 +10276,140 @@
 
     window.addEventListener("DOMContentLoaded", () => {
       probeConnection();
+      initMobileSwipeGestures();
     });
+
+    // 手機版左右滑動手勢控制（右緣往左滑拉出右側欄、左緣往右滑拉出左導覽、抽屜內滑動收回）
+    function initMobileSwipeGestures() {
+      const EDGE_RIGHT = 44;   // 手機最右側 44px 熱區才可往左拉出右側欄（避免與頁面內容衝突）
+      const EDGE_LEFT_MIN = 20; // 避開 iOS Safari 最左緣 0-20px 系統返回手勢
+      const EDGE_LEFT_MAX = 60;
+      const TRIGGER_DIST = 68; // 需拉動至少 68px 才確認展開／收回，防止誤觸
+      let g = null;
+
+      function hasOpenModal() {
+        return Boolean(document.querySelector('[id^="modal-"]:not(.hidden)'));
+      }
+      function inHScrollTable(el) {
+        let cur = el;
+        while (cur && cur !== document.body) {
+          if (cur.classList && cur.classList.contains("overflow-x-auto") && cur.scrollWidth > cur.clientWidth + 4) return true;
+          cur = cur.parentElement;
+        }
+        return false;
+      }
+      function isDetailOpen() {
+        const det = document.getElementById("app-detail-pane");
+        return Boolean(det && !det.classList.contains("hidden"));
+      }
+      function isInspOpen() {
+        const insp = document.getElementById("app-inspector");
+        return Boolean(insp && !insp.classList.contains("translate-x-full"));
+      }
+      function isSidebarOpen() {
+        const sb = document.getElementById("app-sidebar");
+        return Boolean(sb && !sb.classList.contains("-translate-x-full"));
+      }
+
+      document.addEventListener("touchstart", e => {
+        if (window.innerWidth >= 1024 || e.touches.length !== 1 || !STATE.token || hasOpenModal()) { g = null; return; }
+        const t = e.touches[0];
+        const x = t.clientX, y = t.clientY, vw = window.innerWidth;
+        if (inHScrollTable(e.target)) { g = null; return; }
+
+        let mode = "";
+        if (isDetailOpen()) {
+          mode = "close-detail";
+        } else if (isInspOpen()) {
+          mode = "close-insp";
+        } else if (isSidebarOpen()) {
+          mode = "close-sidebar";
+        } else if (x >= vw - EDGE_RIGHT) {
+          mode = "open-insp";
+        } else if (x >= EDGE_LEFT_MIN && x <= EDGE_LEFT_MAX) {
+          mode = "open-sidebar";
+        }
+        if (!mode) { g = null; return; }
+        g = { mode, x0: x, y0: y, dx: 0, dy: 0, locked: false, vw };
+      }, { passive: true });
+
+      document.addEventListener("touchmove", e => {
+        if (!g || e.touches.length !== 1) return;
+        const t = e.touches[0];
+        g.dx = t.clientX - g.x0;
+        g.dy = t.clientY - g.y0;
+        if (!g.locked) {
+          if (Math.abs(g.dy) > 14 && Math.abs(g.dy) >= Math.abs(g.dx)) { g = null; return; }
+          if (Math.abs(g.dx) < 16) return;
+          if (Math.abs(g.dx) < Math.abs(g.dy) * 1.35) { g = null; return; }
+          // 確認方向吻合
+          if ((g.mode === "open-insp" || g.mode === "close-sidebar") && g.dx > 0) { g = null; return; }
+          if ((g.mode === "open-sidebar" || g.mode === "close-insp" || g.mode === "close-detail") && g.dx < 0) { g = null; return; }
+          g.locked = true;
+          if (g.mode === "open-insp") {
+            const insp = document.getElementById("app-inspector");
+            if (insp) insp.style.transition = "none";
+          } else if (g.mode === "close-insp") {
+            const insp = document.getElementById("app-inspector");
+            if (insp) insp.style.transition = "none";
+          } else if (g.mode === "close-detail") {
+            const det = document.getElementById("app-detail-pane");
+            if (det) det.style.transition = "none";
+          } else if (g.mode === "open-sidebar" || g.mode === "close-sidebar") {
+            const sb = document.getElementById("app-sidebar");
+            if (sb) sb.style.transition = "none";
+          }
+        }
+        // 跟手即時預覽位移
+        if (g.mode === "open-insp") {
+          const insp = document.getElementById("app-inspector");
+          if (insp) {
+            const w = insp.offsetWidth || g.vw;
+            const tx = Math.max(0, w + g.dx);
+            insp.style.transform = `translateX(${tx}px)`;
+          }
+        } else if (g.mode === "close-insp") {
+          const insp = document.getElementById("app-inspector");
+          if (insp) insp.style.transform = `translateX(${Math.max(0, g.dx)}px)`;
+        } else if (g.mode === "close-detail") {
+          const det = document.getElementById("app-detail-pane");
+          if (det) det.style.transform = `translateX(${Math.max(0, g.dx)}px)`;
+        } else if (g.mode === "open-sidebar") {
+          const sb = document.getElementById("app-sidebar");
+          if (sb) {
+            const w = sb.offsetWidth || 190;
+            sb.style.transform = `translateX(${Math.min(0, -w + g.dx)}px)`;
+          }
+        } else if (g.mode === "close-sidebar") {
+          const sb = document.getElementById("app-sidebar");
+          if (sb) sb.style.transform = `translateX(${Math.min(0, g.dx)}px)`;
+        }
+      }, { passive: true });
+
+      function finishGesture() {
+        if (!g) return;
+        const cur = g;
+        g = null;
+        ["app-inspector", "app-detail-pane", "app-sidebar"].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) { el.style.transition = ""; el.style.transform = ""; }
+        });
+        if (!cur.locked) return;
+        if (cur.mode === "open-insp" && cur.dx <= -TRIGGER_DIST) {
+          openMobileInspectorFromTopbar();
+        } else if (cur.mode === "close-insp" && cur.dx >= TRIGGER_DIST) {
+          closeMobileInspectorToCenter();
+        } else if (cur.mode === "close-detail" && cur.dx >= TRIGGER_DIST) {
+          closeMobileDetailBack();
+        } else if (cur.mode === "open-sidebar" && cur.dx >= TRIGGER_DIST) {
+          toggleMobileSidebar(true);
+        } else if (cur.mode === "close-sidebar" && cur.dx <= -TRIGGER_DIST) {
+          toggleMobileSidebar(false);
+        }
+      }
+      document.addEventListener("touchend", finishGesture, { passive: true });
+      document.addEventListener("touchcancel", finishGesture, { passive: true });
+    }
 
     // 未儲存防呆：實驗報告或實驗樣本尚有修改時，防止誤按重整或關分頁
     window.addEventListener("beforeunload", e => {
