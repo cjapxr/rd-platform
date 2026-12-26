@@ -1,0 +1,17 @@
+{
+  "name": "RD 研發平台 V4.1",
+  "short_name": "RD 研發平台",
+  "description": "研發規劃、會議追蹤、實驗報告與產品資訊協作平台",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F4F3EE",
+  "theme_color": "#2E3C45",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
