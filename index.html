@@ -102,6 +102,45 @@
       to { opacity: 1; transform: translateY(0) scale(1); }
     }
 
+    /* 載入布幕：極簡線條貓追滾動毛線球動畫 */
+    @keyframes catBodyBob {
+      0%, 100% { transform: translateY(0px) rotate(-1.5deg); }
+      50% { transform: translateY(-4.5px) rotate(2deg); }
+    }
+    @keyframes catLegA {
+      0%, 100% { transform: rotate(-24deg); }
+      50% { transform: rotate(26deg); }
+    }
+    @keyframes catLegB {
+      0%, 100% { transform: rotate(24deg); }
+      50% { transform: rotate(-26deg); }
+    }
+    @keyframes catTailSwing {
+      0%, 100% { transform: rotate(-10deg); }
+      50% { transform: rotate(14deg); }
+    }
+    @keyframes yarnRollSpin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    @keyframes yarnHop {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-3px); }
+    }
+    @keyframes groundSlide {
+      from { stroke-dashoffset: 0; }
+      to { stroke-dashoffset: 36; }
+    }
+    .anim-cat-body { animation: catBodyBob 0.44s ease-in-out infinite; transform-origin: 92px 54px; }
+    .anim-leg-fl { animation: catLegA 0.44s ease-in-out infinite; transform-origin: 112px 60px; }
+    .anim-leg-fr { animation: catLegB 0.44s ease-in-out infinite; transform-origin: 105px 60px; }
+    .anim-leg-bl { animation: catLegB 0.44s ease-in-out infinite; transform-origin: 66px 60px; }
+    .anim-leg-br { animation: catLegA 0.44s ease-in-out infinite; transform-origin: 73px 60px; }
+    .anim-tail { animation: catTailSwing 0.55s ease-in-out infinite; transform-origin: 58px 52px; }
+    .anim-yarn-hop { animation: yarnHop 0.48s ease-in-out infinite; }
+    .anim-yarn-spin { animation: yarnRollSpin 0.85s linear infinite; transform-origin: 196px 59px; }
+    .anim-ground { stroke-dasharray: 12 6; animation: groundSlide 0.5s linear infinite; }
+
     /* 手機自適應：100dvh、安全區留白、防止 iOS 點擊輸入框自動放大、精簡重複標題 */
     @media (max-width: 1023px) {
       #app-shell { height: 100dvh !important; touch-action: pan-y; }
@@ -1163,13 +1202,45 @@
 
   <!-- 資料更新鎖定提示框（雲端同步完成前阻擋其他操作，防止重複點擊） -->
   <div id="backend-version-warn" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-[95] max-w-[92vw] w-[640px] rounded-lg shadow-lg bg-[#A94438] text-white text-[12.5px] leading-relaxed px-4 py-2 text-center pointer-events-none no-print"></div>
-  <div id="busy-overlay" class="hidden fixed inset-0 z-[85] bg-black/25 backdrop-blur-[1px] flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl border border-[#D6D3CA] shadow-2xl px-6 py-4 flex items-center space-x-3.5 max-w-xs w-full">
-      <div class="w-5 h-5 border-2 border-[#D6D3CA] border-t-[#34424B] rounded-full animate-spin shrink-0"></div>
-      <div class="min-w-0">
-        <div id="busy-title" class="text-xs font-semibold text-[#262D30]">正在更新雲端資料…</div>
-        <div class="text-[11px] text-[#7A848A] mt-0.5">請稍候，更新完成前請勿操作</div>
-      </div>
+  <!-- 載入與存檔半透明布幕：極簡線條貓追滾動毛線球（最少顯示 3 秒） -->
+  <div id="busy-overlay" class="hidden fixed inset-0 z-[95] bg-[#1A2226]/40 backdrop-blur-[2.5px] flex items-center justify-center p-4 transition-opacity duration-200 opacity-0 no-print">
+    <div class="bg-[#FAF9F5]/95 rounded-2xl border border-[#D6D3CA] shadow-2xl px-6 py-5 flex flex-col items-center max-w-[300px] w-full">
+      <svg viewBox="0 0 250 92" class="w-56 h-[82px] overflow-visible" fill="none" stroke="#2E3C45" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <!-- 捲動地面虛線 -->
+        <line x1="16" y1="75" x2="234" y2="75" stroke="#C9C4B8" stroke-width="1.8" class="anim-ground" />
+        <!-- 毛線球拖尾線 -->
+        <path d="M 148 73 Q 162 67 174 73 T 192 72" stroke="#9B7E6B" stroke-width="1.9" />
+        <!-- 滾動毛線球（極簡線條） -->
+        <g class="anim-yarn-hop">
+          <g class="anim-yarn-spin" stroke="#8A612B">
+            <circle cx="196" cy="59" r="14.5" fill="#FBF6EC" />
+            <path d="M 184 53 Q 196 49 208 55" stroke-width="1.9" />
+            <path d="M 183 62 Q 196 58 209 64" stroke-width="1.9" />
+            <path d="M 192 45 Q 199 59 191 73" stroke-width="1.9" />
+          </g>
+        </g>
+        <!-- 奔跑小貓（極簡線條） -->
+        <g class="anim-cat-body">
+          <!-- 尾巴 -->
+          <path d="M 58 52 Q 42 40 48 28" class="anim-tail" />
+          <!-- 後腳 -->
+          <path d="M 66 60 L 58 73" class="anim-leg-bl" />
+          <path d="M 73 60 L 79 73" class="anim-leg-br" />
+          <!-- 前腳 -->
+          <path d="M 105 60 L 99 73" class="anim-leg-fr" />
+          <path d="M 112 60 L 122 71" class="anim-leg-fl" />
+          <!-- 身體流暢弧線 -->
+          <path d="M 58 53 Q 85 42 112 52 Q 116 58 108 61 L 66 61 Q 57 60 58 53 Z" fill="#FAF9F5" />
+          <!-- 貓頭與尖耳 -->
+          <path d="M 109 47 L 111 36 L 119 42 L 126 36 L 128 47" fill="#FAF9F5" />
+          <circle cx="119" cy="49" r="9.5" fill="#FAF9F5" />
+          <!-- 眼睛與小鬍鬚 -->
+          <circle cx="123" cy="48" r="1.2" fill="#2E3C45" stroke="none" />
+          <path d="M 128 50 L 135 49 M 128 52.5 L 135 53.5" stroke-width="1.5" />
+        </g>
+      </svg>
+      <div id="busy-title" class="text-[13px] font-semibold text-[#1A2226] mt-1 text-center">正在更新雲端資料…</div>
+      <div class="text-[11px] text-[#7A848A] mt-0.5 text-center">請稍候，完成後畫面將自動恢復</div>
     </div>
   </div>
 
@@ -1368,15 +1439,44 @@
     };
 
     let _busyDepth = 0;
+    let _busyShownAt = 0;
+    let _busyHideTimer = null;
+    const BUSY_MIN_MS = 3000;
+
     function showBusy(msg = "正在更新雲端資料…") {
+      if (_busyHideTimer) { clearTimeout(_busyHideTimer); _busyHideTimer = null; }
+      const el = document.getElementById("busy-overlay");
+      const wasHidden = !el || el.classList.contains("hidden");
       _busyDepth++;
       const t = document.getElementById("busy-title");
       if (t && msg) t.innerText = msg;
-      document.getElementById("busy-overlay")?.classList.remove("hidden");
+      if (el) {
+        if (wasHidden) _busyShownAt = Date.now();
+        el.classList.remove("hidden");
+        requestAnimationFrame(() => el.classList.remove("opacity-0"));
+      }
     }
-    function hideBusy() {
+    function hideBusy(immediate = false) {
       _busyDepth = Math.max(0, _busyDepth - 1);
-      if (_busyDepth === 0) document.getElementById("busy-overlay")?.classList.add("hidden");
+      if (_busyDepth > 0) return;
+      const el = document.getElementById("busy-overlay");
+      if (!el) return;
+      const doHide = () => {
+        _busyHideTimer = null;
+        if (_busyDepth > 0) return;
+        el.classList.add("opacity-0");
+        setTimeout(() => {
+          if (_busyDepth === 0) el.classList.add("hidden");
+        }, 210);
+      };
+      if (immediate) { doHide(); return; }
+      const remain = Math.max(0, BUSY_MIN_MS - (Date.now() - _busyShownAt));
+      if (remain > 0) {
+        if (_busyHideTimer) clearTimeout(_busyHideTimer);
+        _busyHideTimer = setTimeout(doHide, remain);
+      } else {
+        doHide();
+      }
     }
     async function withBusy(msg, fn) {
       showBusy(msg);
@@ -1491,6 +1591,7 @@
       const password = document.getElementById("login-password").value;
       const btn = document.getElementById("login-submit-btn");
       btn.disabled = true; btn.innerText = "1/2 驗證身分中...";
+      showBusy("正在登入並驗證身分…");
       try {
         const res = await apiPost("login", { account, password });
         if (!res || res.status !== "success") throw new Error(res?.message || "登入失敗");
@@ -1498,8 +1599,13 @@
         STATE.me = res.user;
         document.getElementById("login-password").value = "";
         if (res.mustChangePassword || res.user?.mustChangePassword) {
+          hideBusy(true);
           btn.innerText = "請先變更預設密碼...";
           await openForcedPasswordModal(password);
+          showBusy("正在載入平台資料…");
+        } else {
+          const bt = document.getElementById("busy-title");
+          if (bt) bt.innerText = "正在載入平台資料…";
         }
         btn.innerText = "2/2 載入摘要資料...";
         await syncBootstrap(true, true);
@@ -1509,6 +1615,7 @@
         errBox.innerText = err.message || String(err);
         errBox.classList.remove("hidden");
       } finally {
+        hideBusy();
         btn.disabled = false; btn.innerText = "登入平台";
       }
     }
@@ -1605,7 +1712,7 @@
       if (dotEl) dotEl.className = "w-2 h-2 rounded-full bg-[#3B627A] animate-pulse shrink-0";
       if (lblEl) lblEl.innerText = "同步中";
       if (retryEl) retryEl.classList.add("hidden");
-      if (!silent) showToast("同步雲端資料中...");
+      if (!silent) showBusy("正在同步雲端資料…");
       try {
         const d = await apiGet("bootstrap");
         if (!d || d.status !== "success") throw new Error(d?.message || "同步失敗");
@@ -1679,6 +1786,8 @@
         if (retryEl) { retryEl.classList.remove("hidden"); retryEl.title = err.message || "同步失敗"; }
         if (!silent) showToast("同步失敗：" + err.message);
         if (throwOnError) throw err;
+      } finally {
+        if (!silent) hideBusy();
       }
     }
 
@@ -10285,6 +10394,8 @@
       let g = null;
 
       function hasOpenModal() {
+        const busy = document.getElementById("busy-overlay");
+        if (busy && !busy.classList.contains("hidden")) return true;
         return Boolean(document.querySelector('div.fixed[id^="modal-"]:not(.hidden)'));
       }
       function inHScrollContainer(el) {
