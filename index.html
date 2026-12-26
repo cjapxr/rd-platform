@@ -10285,7 +10285,7 @@
       let g = null;
 
       function hasOpenModal() {
-        return Boolean(document.querySelector('[id^="modal-"]:not(.hidden)'));
+        return Boolean(document.querySelector('div.fixed[id^="modal-"]:not(.hidden)'));
       }
       function inHScrollContainer(el) {
         let cur = el;
