@@ -104,7 +104,7 @@
 
     /* 手機自適應：100dvh、安全區留白、防止 iOS 點擊輸入框自動放大、精簡重複標題 */
     @media (max-width: 1023px) {
-      #app-shell { height: 100dvh !important; }
+      #app-shell { height: 100dvh !important; touch-action: pan-y; }
       #app-topbar { padding-top: env(safe-area-inset-top); min-height: calc(2.75rem + env(safe-area-inset-top)); height: auto !important; }
       #app-sidebar, #app-inspector, #app-detail-pane { padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom); }
       #main-scroll-area, #inspector-body, #detail-body { padding-bottom: calc(1.25rem + env(safe-area-inset-bottom)); }
@@ -10279,21 +10279,18 @@
       initMobileSwipeGestures();
     });
 
-    // 手機版左右滑動手勢控制（右緣往左滑拉出右側欄、左緣往右滑拉出左導覽、抽屜內滑動收回）
+    // 手機版左右滑動手勢控制（右半邊往左滑拉出右側欄、左半邊往右滑拉出左導覽、抽屜內滑動收回）
     function initMobileSwipeGestures() {
-      const EDGE_RIGHT = 44;   // 手機最右側 44px 熱區才可往左拉出右側欄（避免與頁面內容衝突）
-      const EDGE_LEFT_MIN = 20; // 避開 iOS Safari 最左緣 0-20px 系統返回手勢
-      const EDGE_LEFT_MAX = 60;
-      const TRIGGER_DIST = 68; // 需拉動至少 68px 才確認展開／收回，防止誤觸
+      const TRIGGER_DIST = 75; // 需拉動至少 75px 才確認展開／收回，防止誤觸
       let g = null;
 
       function hasOpenModal() {
         return Boolean(document.querySelector('[id^="modal-"]:not(.hidden)'));
       }
-      function inHScrollTable(el) {
+      function inHScrollContainer(el) {
         let cur = el;
         while (cur && cur !== document.body) {
-          if (cur.classList && cur.classList.contains("overflow-x-auto") && cur.scrollWidth > cur.clientWidth + 4) return true;
+          if (cur.classList && (cur.classList.contains("overflow-x-auto") || cur.classList.contains("no-scrollbar")) && cur.scrollWidth > cur.clientWidth + 6) return true;
           cur = cur.parentElement;
         }
         return false;
@@ -10310,12 +10307,26 @@
         const sb = document.getElementById("app-sidebar");
         return Boolean(sb && !sb.classList.contains("-translate-x-full"));
       }
+      function ensureInspectorReadyForPeek() {
+        if (!STATE.rightOpen) {
+          STATE.rightOpen = true;
+          renderRightInspector();
+        }
+        const body = document.getElementById("inspector-body");
+        const hdr = document.getElementById("inspector-header");
+        if (body && !body.innerHTML.trim()) {
+          if (hdr) hdr.innerHTML = `<span class="font-semibold text-[#1C2428]">側欄資訊</span>`;
+          body.innerHTML = `<div class="py-10 text-center text-[13px] text-[#859096]">請先在中欄點選任一項目查看詳情，<br>或按左上角「← 返回中欄」／向右滑返回。</div>`;
+        }
+      }
 
       document.addEventListener("touchstart", e => {
         if (window.innerWidth >= 1024 || e.touches.length !== 1 || !STATE.token || hasOpenModal()) { g = null; return; }
+        const tag = (e.target && e.target.tagName) ? e.target.tagName.toUpperCase() : "";
+        if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") { g = null; return; }
+        if (inHScrollContainer(e.target)) { g = null; return; }
         const t = e.touches[0];
         const x = t.clientX, y = t.clientY, vw = window.innerWidth;
-        if (inHScrollTable(e.target)) { g = null; return; }
 
         let mode = "";
         if (isDetailOpen()) {
@@ -10324,13 +10335,13 @@
           mode = "close-insp";
         } else if (isSidebarOpen()) {
           mode = "close-sidebar";
-        } else if (x >= vw - EDGE_RIGHT) {
+        } else if (x >= vw * 0.5) {
           mode = "open-insp";
-        } else if (x >= EDGE_LEFT_MIN && x <= EDGE_LEFT_MAX) {
+        } else if (x <= vw * 0.45) {
           mode = "open-sidebar";
         }
         if (!mode) { g = null; return; }
-        g = { mode, x0: x, y0: y, dx: 0, dy: 0, locked: false, vw };
+        g = { mode, x0: x, y0: y, dx: 0, dy: 0, locked: false, vw, wasRightOpen: STATE.rightOpen };
       }, { passive: true });
 
       document.addEventListener("touchmove", e => {
@@ -10339,14 +10350,16 @@
         g.dx = t.clientX - g.x0;
         g.dy = t.clientY - g.y0;
         if (!g.locked) {
-          if (Math.abs(g.dy) > 14 && Math.abs(g.dy) >= Math.abs(g.dx)) { g = null; return; }
-          if (Math.abs(g.dx) < 16) return;
-          if (Math.abs(g.dx) < Math.abs(g.dy) * 1.35) { g = null; return; }
+          const adx = Math.abs(g.dx), ady = Math.abs(g.dy);
+          if (ady > 22 && ady > adx * 1.1) { g = null; return; }
+          if (adx < 18) return;
+          if (adx < ady * 1.2) { g = null; return; }
           // 確認方向吻合
           if ((g.mode === "open-insp" || g.mode === "close-sidebar") && g.dx > 0) { g = null; return; }
           if ((g.mode === "open-sidebar" || g.mode === "close-insp" || g.mode === "close-detail") && g.dx < 0) { g = null; return; }
           g.locked = true;
           if (g.mode === "open-insp") {
+            ensureInspectorReadyForPeek();
             const insp = document.getElementById("app-inspector");
             if (insp) insp.style.transition = "none";
           } else if (g.mode === "close-insp") {
@@ -10360,13 +10373,13 @@
             if (sb) sb.style.transition = "none";
           }
         }
+        if (e.cancelable) e.preventDefault();
         // 跟手即時預覽位移
         if (g.mode === "open-insp") {
           const insp = document.getElementById("app-inspector");
           if (insp) {
             const w = insp.offsetWidth || g.vw;
-            const tx = Math.max(0, w + g.dx);
-            insp.style.transform = `translateX(${tx}px)`;
+            insp.style.transform = `translateX(${Math.max(0, w + g.dx)}px)`;
           }
         } else if (g.mode === "close-insp") {
           const insp = document.getElementById("app-inspector");
@@ -10384,7 +10397,7 @@
           const sb = document.getElementById("app-sidebar");
           if (sb) sb.style.transform = `translateX(${Math.min(0, g.dx)}px)`;
         }
-      }, { passive: true });
+      }, { passive: false });
 
       function finishGesture() {
         if (!g) return;
@@ -10395,8 +10408,13 @@
           if (el) { el.style.transition = ""; el.style.transform = ""; }
         });
         if (!cur.locked) return;
-        if (cur.mode === "open-insp" && cur.dx <= -TRIGGER_DIST) {
-          openMobileInspectorFromTopbar();
+        if (cur.mode === "open-insp") {
+          if (cur.dx <= -TRIGGER_DIST) {
+            toggleMobileInspector(true);
+          } else if (!cur.wasRightOpen) {
+            STATE.rightOpen = false;
+            toggleMobileInspector(false);
+          }
         } else if (cur.mode === "close-insp" && cur.dx >= TRIGGER_DIST) {
           closeMobileInspectorToCenter();
         } else if (cur.mode === "close-detail" && cur.dx >= TRIGGER_DIST) {
