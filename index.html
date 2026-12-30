@@ -1246,27 +1246,28 @@
   <div id="modal-meeting-notice" class="hidden fixed inset-0 z-50 bg-black/35 flex items-center justify-center p-3 sm:p-4 no-print">
     <div class="bg-white rounded-2xl border border-[#D6D3CA] shadow-xl w-full max-w-xl max-h-[92vh] overflow-hidden flex flex-col text-xs">
       <div class="px-5 py-3.5 bg-[#F4F2EC] border-b border-[#D6D3CA] flex justify-between items-center shrink-0">
-        <h3 class="text-sm font-semibold text-[#262D30]">發布會議通知</h3>
+        <h3 id="mn-modal-title" class="text-sm font-semibold text-[#262D30]">發布會議通知</h3>
         <button type="button" onclick="closeModal('modal-meeting-notice')" class="text-[#7A848A] hover:text-[#262D30]">✕</button>
       </div>
       <form onsubmit="submitMeetingNoticeForm(event)" class="p-4 sm:p-5 space-y-3 overflow-y-auto">
+        <input type="hidden" id="mn-edit-id" value="" />
         <div>
           <label class="block text-[#526068] mb-1 font-medium">會議主題 *</label>
           <input type="text" id="mn-topic" required placeholder="例如：9PC-350A DVT 檢討與量產排程會議" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#4C5E6B] text-[13px]" />
         </div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <div>
-            <label class="block text-[#526068] mb-1 font-medium">會議時間（選填）</label>
-            <input type="datetime-local" id="mn-time" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#4C5E6B] text-[12.5px]" />
+            <label class="block text-[#526068] mb-1 font-medium">會議時間 *</label>
+            <input type="datetime-local" id="mn-time" required class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#4C5E6B] text-[12.5px]" />
           </div>
           <div>
-            <label class="block text-[#526068] mb-1 font-medium">會議地點／連結（選填）</label>
-            <input type="text" id="mn-location" placeholder="例如：2F 會議室 / Teams 線上" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#4C5E6B] text-[12.5px]" />
+            <label class="block text-[#526068] mb-1 font-medium">會議地點／連結 *</label>
+            <input type="text" id="mn-location" required placeholder="例如：2F 會議室 / Teams 線上" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#4C5E6B] text-[12.5px]" />
           </div>
         </div>
         <div>
-          <label class="block text-[#526068] mb-1 font-medium">會議內容 *</label>
-          <textarea id="mn-content" rows="5" required placeholder="請輸入會議議程、討論重點、需事前準備的資料…" class="w-full px-3 py-2 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#4C5E6B] leading-relaxed text-[13px]"></textarea>
+          <label class="block text-[#526068] mb-1 font-medium">會議內容（選填）</label>
+          <textarea id="mn-content" rows="5" placeholder="選填：會議議程、討論重點、需事前準備的資料…" class="w-full px-3 py-2 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#4C5E6B] leading-relaxed text-[13px]"></textarea>
         </div>
         <div>
           <div class="flex items-center justify-between mb-1.5">
@@ -1282,7 +1283,7 @@
         </div>
         <div class="pt-1 flex justify-end space-x-2">
           <button type="button" onclick="closeModal('modal-meeting-notice')" class="px-3.5 py-1.5 rounded-lg border border-[#D6D3CA] text-[#526068]">取消</button>
-          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#4C5E6B] hover:bg-[#3B4B56] text-white font-medium">發送會議通知</button>
+          <button type="submit" id="mn-submit-btn" class="px-4 py-1.5 rounded-lg bg-[#4C5E6B] hover:bg-[#3B4B56] text-white font-medium">發送會議通知</button>
         </div>
       </form>
     </div>
@@ -10427,16 +10428,25 @@
       else if (kind === "idea") renderInspectorIdea(hdr, body, id);
     }
 
-    function openMeetingNoticeModal() {
-      document.getElementById("mn-topic").value = "";
-      document.getElementById("mn-time").value = "";
-      document.getElementById("mn-location").value = "";
-      document.getElementById("mn-content").value = "";
+    function openMeetingNoticeModal(noticeId = "") {
+      const existing = noticeId ? (STATE.meetingNotices || []).find(x => x.noticeId === noticeId) : null;
+      if (existing && existing.createdBy !== STATE.me?.account) {
+        showToast("僅填寫人本人可修改此會議通知");
+        return;
+      }
+      document.getElementById("mn-edit-id").value = existing ? existing.noticeId : "";
+      document.getElementById("mn-modal-title").innerText = existing ? "編輯會議通知" : "發布會議通知";
+      document.getElementById("mn-submit-btn").innerText = existing ? "儲存修改並通知" : "發送會議通知";
+      document.getElementById("mn-topic").value = existing ? (existing.topic || "") : "";
+      document.getElementById("mn-time").value = existing ? (existing.meetingTime || "") : "";
+      document.getElementById("mn-location").value = existing ? (existing.location || "") : "";
+      document.getElementById("mn-content").value = existing ? (existing.content || "") : "";
+      const selectedSet = new Set(existing ? (existing.targetAccounts || []) : (STATE.me?.account ? [STATE.me.account] : []));
       const box = document.getElementById("mn-targets");
       const activeUsers = (STATE.allUsers || []).filter(u => u.status === "在職");
       box.innerHTML = activeUsers.map(u => `
         <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#DDD8CE] bg-white hover:border-[#4C5E6B] cursor-pointer text-[12px] text-[#252320]">
-          <input type="checkbox" class="mn-target-cb accent-[#4C5E6B]" value="${esc(u.account)}" ${u.account === STATE.me?.account ? "checked" : ""} />
+          <input type="checkbox" class="mn-target-cb accent-[#4C5E6B]" value="${esc(u.account)}" ${selectedSet.has(u.account) ? "checked" : ""} />
           <span>${esc(u.name)}</span>
           <span class="text-[10.5px] text-[#7A848A]">${esc(u.group || formatRoleLabel(u.role))}</span>
         </label>`).join("");
@@ -10449,15 +10459,17 @@
 
     async function submitMeetingNoticeForm(e) {
       e.preventDefault();
+      const noticeId = document.getElementById("mn-edit-id").value.trim();
       const topic = document.getElementById("mn-topic").value.trim();
       const meetingTime = document.getElementById("mn-time").value.trim();
       const location = document.getElementById("mn-location").value.trim();
       const content = document.getElementById("mn-content").value.trim();
       const targetAccounts = Array.from(document.querySelectorAll(".mn-target-cb:checked")).map(cb => cb.value);
       if (!topic) { showToast("請填寫會議主題"); return; }
-      if (!content) { showToast("請填寫會議內容"); return; }
+      if (!meetingTime) { showToast("請填寫會議時間"); return; }
+      if (!location) { showToast("請填寫會議地點"); return; }
       if (targetAccounts.length === 0) { showToast("請至少選擇一位通知人員"); return; }
-      const res = await apiPost("send_meeting_notice", { topic, meetingTime, location, content, targetAccounts });
+      const res = await apiPost("send_meeting_notice", { noticeId, topic, meetingTime, location, content, targetAccounts });
       if (res && res.status === "success") {
         closeModal("modal-meeting-notice");
         if (res.meetingNotices) STATE.meetingNotices = res.meetingNotices;
@@ -10468,9 +10480,9 @@
         }
         renderSidebar();
         renderPage();
-        showToast(res.message || "會議通知已發送");
+        showToast(res.message || (noticeId ? "會議通知已更新" : "會議通知已發送"));
       } else {
-        showToast(res?.message || "發送失敗");
+        showToast(res?.message || "送出失敗");
       }
     }
 
@@ -10507,7 +10519,7 @@
       const targets = n.targetAccounts || [];
       const acks = n.ackedAccounts || [];
       const needMyAck = targets.includes(STATE.me?.account) && !acks.includes(STATE.me?.account);
-      const canDel = n.createdBy === STATE.me?.account || isMgrLocal();
+      const isOwner = n.createdBy === STATE.me?.account;
       hdr.innerHTML = `
         <div class="flex items-center justify-between gap-2 w-full">
           <div class="flex items-center gap-2 min-w-0">
@@ -10516,7 +10528,8 @@
             <span class="text-[13.5px] font-semibold text-[#1C2428] truncate">${esc(n.topic)}</span>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
-            ${canDel ? `<button type="button" onclick="deleteMeetingNotice('${esc(n.noticeId)}')" class="px-2 py-1 rounded text-[12px] text-[#A94438] hover:bg-[#F4E5E4]">刪除</button>` : ""}
+            ${isOwner ? `<button type="button" onclick="openMeetingNoticeModal('${esc(n.noticeId)}')" class="btn-secondary px-2.5 py-1 text-[12px]">修改</button>` : ""}
+            ${isOwner ? `<button type="button" onclick="deleteMeetingNotice('${esc(n.noticeId)}')" class="px-2 py-1 rounded text-[12px] text-[#A94438] hover:bg-[#F4E5E4]">刪除</button>` : ""}
             <button type="button" onclick="STATE.inspectorInfo=null; STATE.rightOpen=false; renderPage();" class="px-1.5 py-1 text-[#7F7A72] hover:text-[#252320]">✕</button>
           </div>
         </div>`;
@@ -10538,7 +10551,7 @@
             </div>` : ""}
           <div class="bg-white border border-[#E2DED5] rounded-xl p-3.5">
             <div class="text-[11.5px] font-semibold text-[#57534C] mb-1.5">會議內容</div>
-            <div class="whitespace-pre-wrap leading-relaxed text-[#252320]">${esc(n.content)}</div>
+            <div class="whitespace-pre-wrap leading-relaxed ${n.content ? 'text-[#252320]' : 'text-[#859096] italic'}">${n.content ? esc(n.content) : '（未填寫補充內容）'}</div>
           </div>
           <div class="bg-white border border-[#E2DED5] rounded-xl p-3.5">
             <div class="text-[11.5px] font-semibold text-[#57534C] mb-2">通知人員確認狀態（${targets.filter(a => acks.includes(a)).length}/${targets.length}）</div>
