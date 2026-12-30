@@ -1242,6 +1242,52 @@
     </div>
   </div>
 
+  <!-- 會議通知：發布會議通知（主題、時間/地點、內容、選擇通知人員） -->
+  <div id="modal-meeting-notice" class="hidden fixed inset-0 z-50 bg-black/35 flex items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl border border-[#D6D3CA] shadow-xl w-full max-w-xl max-h-[92vh] overflow-hidden flex flex-col text-xs">
+      <div class="px-5 py-3.5 bg-[#F4F2EC] border-b border-[#D6D3CA] flex justify-between items-center shrink-0">
+        <h3 class="text-sm font-semibold text-[#262D30]">發布會議通知</h3>
+        <button type="button" onclick="closeModal('modal-meeting-notice')" class="text-[#7A848A] hover:text-[#262D30]">✕</button>
+      </div>
+      <form onsubmit="submitMeetingNoticeForm(event)" class="p-4 sm:p-5 space-y-3 overflow-y-auto">
+        <div>
+          <label class="block text-[#526068] mb-1 font-medium">會議主題 *</label>
+          <input type="text" id="mn-topic" required placeholder="例如：9PC-350A DVT 檢討與量產排程會議" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#4C5E6B] text-[13px]" />
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[#526068] mb-1 font-medium">會議時間（選填）</label>
+            <input type="datetime-local" id="mn-time" class="w-full px-2.5 py-1.5 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#4C5E6B] text-[12.5px]" />
+          </div>
+          <div>
+            <label class="block text-[#526068] mb-1 font-medium">會議地點／連結（選填）</label>
+            <input type="text" id="mn-location" placeholder="例如：2F 會議室 / Teams 線上" class="w-full px-3 py-1.5 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#4C5E6B] text-[12.5px]" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-[#526068] mb-1 font-medium">會議內容 *</label>
+          <textarea id="mn-content" rows="5" required placeholder="請輸入會議議程、討論重點、需事前準備的資料…" class="w-full px-3 py-2 border border-[#D6D3CA] rounded-lg outline-none focus:border-[#4C5E6B] leading-relaxed text-[13px]"></textarea>
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="text-[#526068] font-medium">選擇通知人員 *</label>
+            <div class="flex items-center gap-2 text-[11.5px]">
+              <button type="button" onclick="toggleAllMeetingNoticeTargets(true)" class="text-[#4C5E6B] hover:underline">全選</button>
+              <span class="text-[#D3CEC4]">|</span>
+              <button type="button" onclick="toggleAllMeetingNoticeTargets(false)" class="text-[#7A848A] hover:underline">清除</button>
+            </div>
+          </div>
+          <div id="mn-targets" class="flex flex-wrap gap-1.5 p-2.5 rounded-lg bg-[#FAF9F6] border border-[#E2DED5] max-h-40 overflow-y-auto"></div>
+          <div class="text-[11px] text-[#7A848A] mt-1">送出後將同步寫入平台「會議通知」清單與通知匣，並透過已啟用的 Email／Teams 推播。</div>
+        </div>
+        <div class="pt-1 flex justify-end space-x-2">
+          <button type="button" onclick="closeModal('modal-meeting-notice')" class="px-3.5 py-1.5 rounded-lg border border-[#D6D3CA] text-[#526068]">取消</button>
+          <button type="submit" class="px-4 py-1.5 rounded-lg bg-[#4C5E6B] hover:bg-[#3B4B56] text-white font-medium">發送會議通知</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <!-- 公司表單獨立 A4 列印容器（僅於輸出 PDF 時顯示） -->
   <div id="company-form-print-sheet"></div>
 
@@ -1382,7 +1428,7 @@
       users: [], projects: [], tasks: [], labTemplates: [], labReports: [], helpForMe: [], inbox: [],
       holidays: [], holidayMap: {}, milestonesLite: [],
       // V4.1 資訊交流模組
-      allUsers: [], meetings: [], meetingItems: [], models: [], notices: [], questions: [], ideas: [],
+      allUsers: [], meetings: [], meetingItems: [], meetingNotices: [], models: [], notices: [], questions: [], ideas: [],
       inspectorInfo: null, inspInfoEdit: false, inlineMiOp: null,
       meetingTab: "ITEMS", meetingFilter: "OPEN", meetingSeries: "",
       infoTab: "NOTICES", infoFilter: "", infoSearch: "", ideaTab: "ACTIVE", ideaSort: "NEW",
@@ -1465,6 +1511,9 @@
       upload_form_image: "正在上傳表單圖片至雲端…",
       save_company_form: "正在儲存公司表單…",
       delete_company_form: "正在刪除公司表單…",
+      send_meeting_notice: "正在發送會議通知…",
+      ack_meeting_notice: "正在確認會議通知…",
+      delete_meeting_notice: "正在刪除會議通知…",
       send_lab_report: "正在寄送實驗報告通知…",
       ack_lab_report: "正在送出查閱確認與意見…",
       save_lab_template: "正在儲存實驗樣本…",
@@ -1819,6 +1868,7 @@
         }
         STATE.meetings = d.meetings || [];
         STATE.meetingItems = d.meetingItems || [];
+        STATE.meetingNotices = d.meetingNotices || [];
         STATE.models = d.models || [];
         STATE.notices = d.notices || [];
         STATE.questions = d.questions || [];
@@ -2096,6 +2146,7 @@
       const alertTotal = unreadInbox + extraPendingLab + (STATE.helpForMe || []).length + infoPending;
       const myMi = myOpenMeetingItems();
       const myMiOverdue = myMi.filter(i => i.dueDate && daysUntil(i.dueDate) < 0).length;
+      const unreadMnCnt = (STATE.meetingNotices || []).filter(n => (n.targetAccounts || []).includes(STATE.me?.account) && !(n.ackedAccounts || []).includes(STATE.me?.account)).length;
       const ackCnt = noticesNeedMyAck().length, qWait = questionsWaitingMe().length;
       const sb = document.getElementById("app-sidebar");
       const isCompact = Boolean(sb && sb.classList.contains("lg:w-[52px]"));
@@ -2106,7 +2157,7 @@
         { key: "timeline", short: "時", label: "時程與產能", count: 0, alert: false },
         { key: "lab", short: "實", label: "實驗報告", count: pendingLabCount, alert: pendingLabCount > 0 },
         { key: "forms", short: "表", label: "表單填寫與輸出", count: (STATE.companyForms || []).length, alert: false },
-        { key: "meetings", short: "會", label: "會議追蹤", count: myMi.length, alert: myMiOverdue > 0, divider: true },
+        { key: "meetings", short: "會", label: "會議追蹤", count: myMi.length + unreadMnCnt, alert: myMiOverdue > 0 || unreadMnCnt > 0, divider: true },
         { key: "info", short: "產", label: "產品資訊", count: ackCnt + qWait, alert: ackCnt + qWait > 0 },
         { key: "ideas", short: "點", label: "點子庫", count: 0, alert: false }
       ];
@@ -9174,6 +9225,8 @@
     // =========================================================================
     function renderMeetingsPage(root) {
       const items = STATE.meetingItems || [];
+      const noticesList = STATE.meetingNotices || [];
+      const unreadMn = noticesList.filter(n => (n.targetAccounts || []).includes(STATE.me?.account) && !(n.ackedAccounts || []).includes(STATE.me?.account)).length;
       const open = items.filter(i => i.status === "未完成");
       const overdue = open.filter(i => i.dueDate && daysUntil(i.dueDate) < 0);
       const tab = STATE.meetingTab || "ITEMS";
@@ -9183,25 +9236,61 @@
       setCenterChrome(
         `<div class="flex items-center gap-3 min-w-0">
           <h1 class="text-[16px] font-semibold text-[#1C2428] shrink-0">會議追蹤</h1>
-          <div class="flex items-center gap-2 text-[12px] font-mono tabular-nums text-[#5E6B73] pl-2.5 border-l border-[#E2DED5]">
+          <div class="hidden sm:flex items-center gap-2 text-[12px] font-mono tabular-nums text-[#5E6B73] pl-2.5 border-l border-[#E2DED5]">
             <span>未完成 ${open.length}</span>
             ${overdue.length ? `<span class="text-[#C2594B] font-semibold">逾期 ${overdue.length}</span>` : ''}
+            ${unreadMn ? `<span class="text-[#4C5E6B] font-semibold">新通知 ${unreadMn}</span>` : ''}
           </div>
         </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <button type="button" onclick="openMeetingModal()" class="btn-primary text-white px-3 py-1.5 text-[12.5px] font-medium">＋ 會議紀錄</button>
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <button type="button" onclick="openMeetingNoticeModal()" class="btn-secondary px-2.5 sm:px-3 py-1.5 text-[12px] sm:text-[12.5px] font-medium">＋ 會議通知</button>
+          <button type="button" onclick="openMeetingModal()" class="btn-primary text-white px-2.5 sm:px-3 py-1.5 text-[12px] sm:text-[12.5px] font-medium">＋ 會議紀錄</button>
         </div>`,
         `<div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-[12.5px]">
           ${tabBtn(tab === "ITEMS", `待辦追蹤 (${open.length})`, "STATE.meetingTab='ITEMS'; STATE.inspectorInfo=null; STATE.rightOpen=false; renderPage();", overdue.length > 0)}
           ${tabBtn(tab === "MEETINGS", `會議紀錄 (${(STATE.meetings || []).length})`, "STATE.meetingTab='MEETINGS'; STATE.inspectorInfo=null; STATE.rightOpen=false; renderPage();")}
+          ${tabBtn(tab === "NOTICES", `會議通知 (${noticesList.length})`, "STATE.meetingTab='NOTICES'; STATE.inspectorInfo=null; STATE.rightOpen=false; renderPage();", unreadMn > 0)}
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
           ${tab === "ITEMS" ? [["OPEN", "全部未完成"], ["MINE", "我負責的"], ["OVERDUE", "逾期"], ["CLOSED", "已結案"]].map(([k, l]) => chip(flt === k, l, `STATE.meetingFilter='${k}'; renderPage();`)).join("") : ""}
-          ${seriesList.length ? `<select onchange="STATE.meetingSeries=this.value; renderPage();" class="px-2 py-1 text-[12px] border border-[#D3CEC4] rounded-md bg-white">
+          ${tab !== "NOTICES" && seriesList.length ? `<select onchange="STATE.meetingSeries=this.value; renderPage();" class="px-2 py-1 text-[12px] border border-[#D3CEC4] rounded-md bg-white">
             <option value="">全部會議系列</option>${seriesList.map(s => `<option value="${esc(s)}" ${s === seriesF ? "selected" : ""}>${esc(s)}</option>`).join("")}
           </select>` : ""}
         </div>`
       );
+
+      if (tab === "NOTICES") {
+        root.innerHTML = noticesList.length === 0 ? emptyBox("目前還沒有會議通知。點右上角「＋ 會議通知」即可填寫主題、內容並通知相關人員。") : `
+          <div class="bg-white border border-[#E2DED5] rounded-xl overflow-hidden divide-y divide-[#EFECE4]">
+            ${noticesList.map(n => {
+              const targets = n.targetAccounts || [];
+              const acks = n.ackedAccounts || [];
+              const ackCnt = targets.filter(a => acks.includes(a)).length;
+              const needMyAck = targets.includes(STATE.me?.account) && !acks.includes(STATE.me?.account);
+              return `
+                <div onclick="selectInfo('meeting_notice','${esc(n.noticeId)}')" class="px-4 py-3 flex items-start justify-between gap-3 cursor-pointer transition ${isInfoSelected('meeting_notice', n.noticeId) ? 'bg-[#EEF2F0]' : 'hover:bg-[#FAF9F6]'}">
+                  <div class="min-w-0 flex-1">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="text-[13.5px] font-medium text-[#1C2428] break-words">${esc(n.topic)}</span>
+                      ${needMyAck ? `<span class="v4-tag-ochre shrink-0">待確認</span>` : ""}
+                    </div>
+                    <div class="text-[12px] text-[#57534C] mt-1 line-clamp-2 whitespace-pre-wrap">${esc(n.content)}</div>
+                    <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11.5px] text-[#7A848A] mt-1.5">
+                      <span>發起：${esc(getUserName(n.createdBy))}</span>
+                      ${n.meetingTime ? `<span>· 時間：${esc(n.meetingTime.replace('T', ' '))}</span>` : ""}
+                      ${n.location ? `<span>· 地點：${esc(n.location)}</span>` : ""}
+                      <span>· 通知 ${targets.length} 人</span>
+                    </div>
+                  </div>
+                  <div class="shrink-0 text-right text-[11.5px] font-mono tabular-nums text-[#5E6B73]">
+                    <div>已讀 ${ackCnt}/${targets.length}</div>
+                    <div class="text-[11px] text-[#859096] mt-0.5">${esc(String(n.createdAt || "").substring(5, 16))}</div>
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>`;
+        return;
+      }
 
       if (tab === "MEETINGS") {
         const list = (STATE.meetings || []).filter(m => !seriesF || m.series === seriesF);
@@ -10331,10 +10420,139 @@
     function renderInspectorInfo(hdr, body) {
       const { kind, id } = STATE.inspectorInfo;
       if (kind === "meeting") renderInspectorMeeting(hdr, body, id);
+      else if (kind === "meeting_notice") renderInspectorMeetingNotice(hdr, body, id);
       else if (kind === "notice") renderInspectorNotice(hdr, body, id);
       else if (kind === "question") renderInspectorQuestion(hdr, body, id);
       else if (kind === "model") renderInspectorModel(hdr, body, id);
       else if (kind === "idea") renderInspectorIdea(hdr, body, id);
+    }
+
+    function openMeetingNoticeModal() {
+      document.getElementById("mn-topic").value = "";
+      document.getElementById("mn-time").value = "";
+      document.getElementById("mn-location").value = "";
+      document.getElementById("mn-content").value = "";
+      const box = document.getElementById("mn-targets");
+      const activeUsers = (STATE.allUsers || []).filter(u => u.status === "在職");
+      box.innerHTML = activeUsers.map(u => `
+        <label class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md border border-[#DDD8CE] bg-white hover:border-[#4C5E6B] cursor-pointer text-[12px] text-[#252320]">
+          <input type="checkbox" class="mn-target-cb accent-[#4C5E6B]" value="${esc(u.account)}" ${u.account === STATE.me?.account ? "checked" : ""} />
+          <span>${esc(u.name)}</span>
+          <span class="text-[10.5px] text-[#7A848A]">${esc(u.group || formatRoleLabel(u.role))}</span>
+        </label>`).join("");
+      openModal("modal-meeting-notice");
+    }
+
+    function toggleAllMeetingNoticeTargets(flag) {
+      document.querySelectorAll(".mn-target-cb").forEach(cb => { cb.checked = Boolean(flag); });
+    }
+
+    async function submitMeetingNoticeForm(e) {
+      e.preventDefault();
+      const topic = document.getElementById("mn-topic").value.trim();
+      const meetingTime = document.getElementById("mn-time").value.trim();
+      const location = document.getElementById("mn-location").value.trim();
+      const content = document.getElementById("mn-content").value.trim();
+      const targetAccounts = Array.from(document.querySelectorAll(".mn-target-cb:checked")).map(cb => cb.value);
+      if (!topic) { showToast("請填寫會議主題"); return; }
+      if (!content) { showToast("請填寫會議內容"); return; }
+      if (targetAccounts.length === 0) { showToast("請至少選擇一位通知人員"); return; }
+      const res = await apiPost("send_meeting_notice", { topic, meetingTime, location, content, targetAccounts });
+      if (res && res.status === "success") {
+        closeModal("modal-meeting-notice");
+        if (res.meetingNotices) STATE.meetingNotices = res.meetingNotices;
+        STATE.meetingTab = "NOTICES";
+        if (res.noticeId) {
+          STATE.inspectorInfo = { kind: "meeting_notice", id: res.noticeId };
+          STATE.rightOpen = true;
+        }
+        renderSidebar();
+        renderPage();
+        showToast(res.message || "會議通知已發送");
+      } else {
+        showToast(res?.message || "發送失敗");
+      }
+    }
+
+    async function ackMeetingNotice(noticeId) {
+      const res = await apiPost("ack_meeting_notice", { noticeId });
+      if (res && res.status === "success") {
+        if (res.meetingNotices) STATE.meetingNotices = res.meetingNotices;
+        renderSidebar();
+        renderPage();
+        showToast("已確認知悉");
+      } else {
+        showToast(res?.message || "操作失敗");
+      }
+    }
+
+    async function deleteMeetingNotice(noticeId) {
+      if (!confirm("確定要刪除此會議通知嗎？")) return;
+      const res = await apiPost("delete_meeting_notice", { noticeId });
+      if (res && res.status === "success") {
+        if (res.meetingNotices) STATE.meetingNotices = res.meetingNotices;
+        STATE.inspectorInfo = null;
+        STATE.rightOpen = false;
+        renderSidebar();
+        renderPage();
+        showToast("已刪除會議通知");
+      } else {
+        showToast(res?.message || "刪除失敗");
+      }
+    }
+
+    function renderInspectorMeetingNotice(hdr, body, noticeId) {
+      const n = (STATE.meetingNotices || []).find(x => x.noticeId === noticeId);
+      if (!n) { hdr.innerHTML = ""; body.innerHTML = `<div class="text-[#859096]">此會議通知已刪除</div>`; return; }
+      const targets = n.targetAccounts || [];
+      const acks = n.ackedAccounts || [];
+      const needMyAck = targets.includes(STATE.me?.account) && !acks.includes(STATE.me?.account);
+      const canDel = n.createdBy === STATE.me?.account || isMgrLocal();
+      hdr.innerHTML = `
+        <div class="flex items-center justify-between gap-2 w-full">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" onclick="closeMobileInspectorToCenter()" class="lg:hidden px-2 py-1 rounded border border-[#D3CEC4] bg-[#FAF9F6] text-[12px] text-[#57534C]">← 返回</button>
+            <span class="px-1.5 py-0.5 rounded bg-[#EDF2F5] text-[#2F4858] font-mono text-[11px] font-semibold shrink-0">會議通知</span>
+            <span class="text-[13.5px] font-semibold text-[#1C2428] truncate">${esc(n.topic)}</span>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            ${canDel ? `<button type="button" onclick="deleteMeetingNotice('${esc(n.noticeId)}')" class="px-2 py-1 rounded text-[12px] text-[#A94438] hover:bg-[#F4E5E4]">刪除</button>` : ""}
+            <button type="button" onclick="STATE.inspectorInfo=null; STATE.rightOpen=false; renderPage();" class="px-1.5 py-1 text-[#7F7A72] hover:text-[#252320]">✕</button>
+          </div>
+        </div>`;
+      body.innerHTML = `
+        <div class="space-y-4 text-[13px] pb-8">
+          <div class="p-3.5 rounded-xl bg-[#F7F5F0] border border-[#E2DED5] space-y-1.5">
+            <div class="text-[15px] font-semibold text-[#1C2428]">${esc(n.topic)}</div>
+            <div class="text-[12px] text-[#57534C] flex flex-wrap gap-x-3 gap-y-1">
+              <span>發起人：${esc(getUserName(n.createdBy))}</span>
+              <span>發布時間：${esc(n.createdAt)}</span>
+              ${n.meetingTime ? `<span class="text-[#2F4858] font-medium">會議時間：${esc(n.meetingTime.replace('T', ' '))}</span>` : ""}
+              ${n.location ? `<span class="text-[#2F4858] font-medium">地點：${esc(n.location)}</span>` : ""}
+            </div>
+          </div>
+          ${needMyAck ? `
+            <div class="p-3 rounded-xl bg-[#FBF4E6] border border-[#E7D4AF] flex items-center justify-between gap-3">
+              <span class="text-[12.5px] text-[#8A612B]">您在此會議通知名單中，請確認已知悉。</span>
+              <button type="button" onclick="ackMeetingNotice('${esc(n.noticeId)}')" class="btn-primary text-white px-3 py-1.5 text-[12px] font-medium shrink-0">✓ 確認已知悉</button>
+            </div>` : ""}
+          <div class="bg-white border border-[#E2DED5] rounded-xl p-3.5">
+            <div class="text-[11.5px] font-semibold text-[#57534C] mb-1.5">會議內容</div>
+            <div class="whitespace-pre-wrap leading-relaxed text-[#252320]">${esc(n.content)}</div>
+          </div>
+          <div class="bg-white border border-[#E2DED5] rounded-xl p-3.5">
+            <div class="text-[11.5px] font-semibold text-[#57534C] mb-2">通知人員確認狀態（${targets.filter(a => acks.includes(a)).length}/${targets.length}）</div>
+            <div class="flex flex-wrap gap-1.5">
+              ${targets.map(acc => {
+                const ok = acks.includes(acc);
+                return `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[12px] ${ok ? 'bg-[#E7EFE8] text-[#3B5D43]' : 'bg-[#EFECE6] text-[#57534C]'}">${ok ? '✓' : '·'} ${esc(getUserName(acc))}</span>`;
+              }).join("")}
+            </div>
+          </div>
+          <div class="flex justify-end">
+            <button type="button" onclick="openMeetingModal('', { title: '${esc(n.topic)}', date: '${esc(n.meetingTime ? n.meetingTime.substring(0, 10) : getTodayIso())}' })" class="btn-secondary px-3 py-1.5 text-[12px]">會後轉建會議紀錄 →</button>
+          </div>
+        </div>`;
     }
 
     // ---------- 「我的工作 → 待我處理」中的資訊類待辦 ----------
