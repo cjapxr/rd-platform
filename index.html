@@ -179,28 +179,28 @@
       body.printing-company-form #company-form-print-sheet { display: block !important; }
       @page { size: A4 portrait; margin: 12mm 14mm 12mm 14mm; }
     }
-    /* 公司表單列印專用樣式（還原上泰公司表單格式） */
-    .cf-print-wrap { width: 100%; font-family: "PMingLiU", "新細明體", "Microsoft JhengHei", serif; color: #000; font-size: 11pt; line-height: 1.45; }
+    /* 公司表單列印專用樣式（依原始 .doc 規格：標楷體 12pt、單行間距、0.5pt 細黑框） */
+    .cf-print-wrap { width: 100%; font-family: "DFKai-SB", "標楷體", "BiauKai", "PMingLiU", serif; color: #000; font-size: 12pt; line-height: 1.35; }
     .cf-print-outer { width: 100%; border-collapse: collapse; table-layout: fixed; }
-    .cf-print-outer > thead td { border: none !important; padding: 0 0 6pt 0; text-align: center; }
-    .cf-print-logo { height: 14.5mm; width: auto; display: inline-block; vertical-align: middle; }
-    .cf-print-title-row { display: flex; align-items: flex-end; justify-content: space-between; margin: 2pt 0 4pt 0; }
-    .cf-print-title-spacer { width: 32mm; }
-    .cf-print-title { flex: 1; text-align: center; font-family: "Microsoft JhengHei", "微軟正黑體", "PMingLiU", sans-serif; font-size: 17pt; font-weight: 700; letter-spacing: 1pt; }
-    .cf-print-meta { width: 36mm; text-align: right; font-size: 9pt; line-height: 1.3; font-family: "Microsoft JhengHei", "PMingLiU", sans-serif; }
-    .cf-grid { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.2pt solid #000; }
-    .cf-grid td, .cf-grid th { border: 0.75pt solid #000; padding: 3.5pt 5pt; vertical-align: middle; word-break: break-word; font-size: 10.5pt; }
-    .cf-grid td.cf-lbl { text-align: center; font-weight: 500; }
-    .cf-grid td.cf-sec-hdr { text-align: center; font-weight: 500; padding: 3pt 5pt; }
-    .cf-grid td.cf-content-cell { vertical-align: top; padding: 6pt 8pt; min-height: 115mm; }
+    .cf-print-outer > thead td { border: none !important; padding: 0 0 4pt 0; text-align: center; }
+    .cf-print-logo { width: 228pt; height: 42.75pt; display: inline-block; vertical-align: middle; object-fit: contain; }
+    .cf-print-title-row { display: flex; align-items: flex-end; justify-content: space-between; margin: 0 0 2pt 0; }
+    .cf-print-title-spacer { width: 34mm; }
+    .cf-print-title { flex: 1; text-align: center; font-family: "DFKai-SB", "標楷體", "BiauKai", serif; font-size: 18pt; font-weight: 700; letter-spacing: 1pt; }
+    .cf-print-meta { width: 36mm; text-align: right; font-size: 10pt; line-height: 1.25; font-family: "DFKai-SB", "標楷體", "BiauKai", serif; }
+    .cf-grid { width: 100%; border-collapse: collapse; table-layout: fixed; border: 0.75pt solid #000; }
+    .cf-grid td, .cf-grid th { border: 0.5pt solid #000; padding: 2.5pt 4.5pt; vertical-align: middle; word-break: break-word; font-size: 12pt; line-height: 1.3; }
+    .cf-grid td.cf-lbl { text-align: center; }
+    .cf-grid td.cf-sec-hdr { text-align: center; padding: 2pt 4pt; }
+    .cf-grid td.cf-content-cell { vertical-align: top; padding: 5pt 7pt; min-height: 115mm; }
     .cf-cb { display: inline-block; margin-right: 7pt; white-space: nowrap; }
-    .cf-inner-table { width: 100%; border-collapse: collapse; margin: 5pt 0; table-layout: fixed; }
-    .cf-inner-table th, .cf-inner-table td { border: 0.6pt solid #333; padding: 3pt 4.5pt; font-size: 10pt; vertical-align: top; text-align: left; }
+    .cf-inner-table { width: 100%; border-collapse: collapse; margin: 4pt 0; table-layout: fixed; }
+    .cf-inner-table th, .cf-inner-table td { border: 0.5pt solid #000; padding: 2.5pt 4pt; font-size: 11pt; vertical-align: top; text-align: left; }
     .cf-inner-table th { background: #F2F2F2; font-weight: 700; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-    .cf-img-block { margin: 6pt 0; break-inside: avoid; page-break-inside: avoid; text-align: center; }
-    .cf-img-pair { display: flex; gap: 8pt; justify-content: center; align-items: flex-start; margin: 6pt 0; break-inside: avoid; page-break-inside: avoid; }
+    .cf-img-block { margin: 5pt 0; break-inside: avoid; page-break-inside: avoid; text-align: center; }
+    .cf-img-pair { display: flex; gap: 8pt; justify-content: center; align-items: flex-start; margin: 5pt 0; break-inside: avoid; page-break-inside: avoid; }
     .cf-img-pair > div { flex: 1; text-align: center; min-width: 0; }
-    .cf-img-cap { font-size: 9.5pt; color: #333; margin-top: 2pt; text-align: center; }
+    .cf-img-cap { font-size: 10pt; color: #333; margin-top: 2pt; text-align: center; }
 
     /* ===== V4 莫蘭迪工程工具視覺覆寫（暖灰底、無漸層陰影、6px 俐落圓角、中文字 >= 12px） ===== */
     :root {
@@ -11130,7 +11130,7 @@
               <tr><td colspan="6" class="cf-content-cell" style="min-height:140mm;">${renderFormBlocksPrintHtml(d.blocks, imgMap)}</td></tr>
               <tr>
                 <td colspan="4" class="cf-lbl">判定</td>
-                <td rowspan="2" class="cf-lbl">核准</td>
+                <td rowspan="2" class="cf-lbl" style="font-size:14pt;">核准</td>
                 <td rowspan="2" style="text-align:center;">${esc(d.approver || "")}</td>
               </tr>
               <tr>
@@ -11140,79 +11140,95 @@
                 </td>
               </tr>
               <tr>
-                <td colspan="6">工程變更完成通報參照檔/日期：${esc(d.refNotice || "")}</td>
+                <td colspan="6" class="cf-sec-hdr">工程變更完成通報參照檔/日期</td>
+              </tr>
+              <tr>
+                <td colspan="6" style="min-height:18mm; vertical-align:top;">${esc(d.refNotice || "")}</td>
               </tr>
             </table>`;
         },
+        docxPageMargin: { top: 567, right: 567, bottom: 737, left: 1134, header: 851, footer: 851 },
+        docxTableWidth: 10261,
         buildDocxBody(rec, imgMetaMap) {
           const d = rec.formData || {};
           const natures = Array.isArray(d.natures) ? d.natures : [];
-          const W = 9906;
-          const cols = [1288, 1783, 1288, 1981, 1387, 2179]; // sum = 9906
+          // 完全對齊原檔 R04-005工程變更意見表-05.doc 之 9 欄精確欄寬（總寬 10261 dxa）與列高
+          const W = 10261;
+          const cols = [1101, 2126, 1134, 2268, 142, 708, 426, 483, 1873]; // sum = 10261
           const natureText = CF_CHANGE_NATURES.map(n => `${cfCbMark(natures.includes(n))}${n}${n === "其他" && natures.includes("其他") && d.natureOther ? "：" + d.natureOther : ""}`).join("  ");
           const rows = [
             new docx.TableRow({
+              height: { value: 603, rule: docx.HeightRule.ATLEAST },
               children: [
                 cfDocxCell("申請日期", cols[0], { center: true }),
                 cfDocxCell(cfFmtDateZhPlain(d.applyDate), cols[1], { center: true }),
                 cfDocxCell("檔案編號", cols[2], { center: true }),
-                cfDocxCell(d.fileNo || "R04-005 工程變更意見表-", cols[3] + cols[4] + cols[5], { colSpan: 3 })
+                cfDocxCell(d.fileNo || "R04-005 工程變更意見表-", 5900, { colSpan: 6 })
               ]
             }),
             new docx.TableRow({
+              height: { value: 603, rule: docx.HeightRule.ATLEAST },
               children: [
                 cfDocxCell("申請部門", cols[0], { center: true }),
                 cfDocxCell(d.department || "", cols[1], { center: true }),
                 cfDocxCell("直屬主管", cols[2], { center: true }),
-                cfDocxCell(d.supervisor || "", cols[3], { center: true }),
-                cfDocxCell("申請人\n(填表人)", cols[4], { center: true }),
-                cfDocxCell(d.applicant || "", cols[5], { center: true })
+                cfDocxCell(d.supervisor || "", 2410, { colSpan: 2, center: true }),
+                cfDocxCell("申請人\n(填表人)", 1134, { colSpan: 2, center: true }),
+                cfDocxCell(d.applicant || "", 2356, { colSpan: 2, center: true })
               ]
             }),
             new docx.TableRow({
+              height: { value: 603, rule: docx.HeightRule.ATLEAST },
               children: [
                 cfDocxCell("機型", cols[0], { center: true }),
-                cfDocxCell(d.modelCode || "", W - cols[0], { colSpan: 5 })
+                cfDocxCell(d.modelCode || "", 9160, { colSpan: 8 })
               ]
             }),
             new docx.TableRow({
+              height: { value: 603, rule: docx.HeightRule.ATLEAST },
               children: [
                 cfDocxCell("變更性質", cols[0], { center: true }),
-                cfDocxCell(natureText, W - cols[0], { colSpan: 5 })
+                cfDocxCell(natureText, 9160, { colSpan: 8 })
               ]
             }),
             new docx.TableRow({
-              children: [cfDocxCell("變更原因/建議事項", W, { colSpan: 6, center: true })]
+              height: { value: 254, rule: docx.HeightRule.ATLEAST },
+              children: [cfDocxCell("變更原因/建議事項", W, { colSpan: 9, center: true })]
             }),
             new docx.TableRow({
-              height: { value: 7800, rule: docx.HeightRule.ATLEAST },
+              height: { value: 8309, rule: docx.HeightRule.ATLEAST },
               children: [
                 new docx.TableCell({
-                  columnSpan: 6,
+                  columnSpan: 9,
                   width: { size: W, type: docx.WidthType.DXA },
                   borders: cfDocxBorders(),
-                  margins: { top: 120, bottom: 120, left: 150, right: 150 },
+                  margins: { top: 80, bottom: 80, left: 115, right: 115 },
                   verticalAlign: docx.VerticalAlign.TOP,
-                  children: cfBuildDocxBlocks(d.blocks, imgMetaMap, W - 300)
+                  children: cfBuildDocxBlocks(d.blocks, imgMetaMap, W - 230)
                 })
               ]
             }),
             new docx.TableRow({
+              height: { value: 240, rule: docx.HeightRule.ATLEAST },
               children: [
-                cfDocxCell("判定", cols[0] + cols[1] + cols[2] + cols[3], { colSpan: 4, center: true }),
-                cfDocxCell("核准", cols[4], { rowSpan: 2, center: true }),
-                cfDocxCell(d.approver || "", cols[5], { rowSpan: 2, center: true })
+                cfDocxCell("判定", 6629, { colSpan: 4, center: true }),
+                cfDocxCell("核准", 850, { colSpan: 2, rowSpan: 2, center: true, size: 28 }),
+                cfDocxCell(d.approver || "", 2782, { colSpan: 3, rowSpan: 2, center: true })
               ]
             }),
             new docx.TableRow({
+              height: { value: 427, rule: docx.HeightRule.ATLEAST },
               children: [
-                cfDocxCell(`${cfCbMark(d.decision === "進行工程變更")}進行工程變更    ${cfCbMark(d.decision === "不變更歸檔")}不變更歸檔`, cols[0] + cols[1] + cols[2] + cols[3], { colSpan: 4 })
+                cfDocxCell(`${cfCbMark(d.decision === "進行工程變更")}進行工程變更   ${cfCbMark(d.decision === "不變更歸檔")}不變更歸檔`, 6629, { colSpan: 4 })
               ]
             }),
             new docx.TableRow({
-              children: [
-                cfDocxCell("工程變更完成通報參照檔/日期：" + (d.refNotice || ""), W, { colSpan: 6 })
-              ]
+              height: { value: 267, rule: docx.HeightRule.ATLEAST },
+              children: [cfDocxCell("工程變更完成通報參照檔/日期", W, { colSpan: 9, center: true })]
+            }),
+            new docx.TableRow({
+              height: { value: 1222, rule: docx.HeightRule.ATLEAST },
+              children: [cfDocxCell(d.refNotice || "", W, { colSpan: 9, vAlign: docx.VerticalAlign.TOP })]
             })
           ];
           return [new docx.Table({ width: { size: W, type: docx.WidthType.DXA }, columnWidths: cols, layout: docx.TableLayoutType.FIXED, rows })];
@@ -11245,12 +11261,12 @@
             blocks: cfDefaultBlocks(),
             docFiles,
             risks: [
-              { text: "", choice: "" },
-              { text: "", choice: "" },
-              { text: "", choice: "" },
-              { text: "", choice: "" },
-              { text: "", choice: "" },
-              { text: "", choice: "" }
+              { text: "製令單需變更", choice: "" },
+              { text: "外包加工中需變更", choice: "" },
+              { text: "生產中產品需變更", choice: "" },
+              { text: "已入庫成品需變更", choice: "" },
+              { text: "已出貨成品需變更", choice: "" },
+              { text: "回修品需變更", choice: "" }
             ],
             stampIssueText: "",
             remark: "",
@@ -11450,116 +11466,122 @@
               </tr>
             </table>`;
         },
+        docxPageMargin: { top: 454, right: 851, bottom: 737, left: 1134, header: 851, footer: 992 },
+        docxTableWidth: 10029,
         buildDocxBody(rec, imgMetaMap) {
           const d = rec.formData || {};
           const depts = Array.isArray(d.departments) ? d.departments : [];
           const natures = Array.isArray(d.natures) ? d.natures : [];
           const docFiles = d.docFiles || {};
           const risks = Array.isArray(d.risks) && d.risks.length ? d.risks : [{ text: "", choice: "" }];
-          const W = 9906;
-          const cols = [1188, 1288, 1288, 1288, 1090, 1387, 990, 1387]; // sum = 9906
+          const W = 10029;
+          // 9 欄精確網格（總寬 10029 dxa）：前兩欄 709+567=1276 對齊左側欄位寬度，底部簽核 709 / 1559 / 1276 / 1470 / 940 / 1559 / 851 / 1665 完全吻合原檔
+          const cols = [709, 567, 992, 1276, 1470, 940, 1559, 851, 1665]; // sum = 10029
           const deptLine1 = CF_R04006_DEPTS_ROW1.map(dp => `${cfCbMark(depts.includes(dp))}${dp}`).join("   ");
           const deptLine2 = CF_R04006_DEPTS_ROW2.map(dp => `${cfCbMark(depts.includes(dp))}${dp}`).join("   ");
-          const tlText = `${cfCbMark(d.timeLimit === "永久")}永久   ${cfCbMark(d.timeLimit === "一次性")}一次性   ${cfCbMark(d.timeLimit === "暫行")}暫行(期限：${d.timeLimitTemp || "      "})   ${cfCbMark(d.timeLimit === "其他")}其他${d.timeLimit === "其他" && d.timeLimitOther ? "：" + d.timeLimitOther : ""}`;
+          const tlText = `${cfCbMark(d.timeLimit === "永久")}永久  ${cfCbMark(d.timeLimit === "一次性")}一次性  ${cfCbMark(d.timeLimit === "暫行")}暫行(期限：${d.timeLimitTemp || "      "})  ${cfCbMark(d.timeLimit === "其他")}其他${d.timeLimit === "其他" && d.timeLimitOther ? "：" + d.timeLimitOther : ""}`;
           const natureText = CF_CHANGE_NATURES.map(n => `${cfCbMark(natures.includes(n))}${n}${n === "其他" && natures.includes("其他") && d.natureOther ? "：" + d.natureOther : ""}`).join("  ");
           const docParas = CF_R04006_DOCS.map(item => {
             const st = docFiles[item.key] || { checked: false, note: "" };
-            const runs = [cfRun(`${cfCbMark(st.checked)} ${item.label}`)];
-            if (st.note) runs.push(cfRun("  " + st.note));
-            else if (item.hint) runs.push(cfRun(`  (${item.hint})`, { color: "888888" }));
-            return new docx.Paragraph({ spacing: { before: 30, after: 30 }, children: runs });
+            const runs = [cfRun(`${cfCbMark(st.checked)} ${item.label}`, { size: 22 })];
+            if (st.note) runs.push(cfRun("  " + st.note, { size: 22 }));
+            else if (item.hint) runs.push(cfRun(`  (${item.hint})`, { size: 22, color: "888888" }));
+            return new docx.Paragraph({ spacing: { before: 0, after: 0 }, children: runs });
           });
           const riskParas = risks.map(rk => new docx.Paragraph({
-            spacing: { before: 30, after: 30 },
+            spacing: { before: 0, after: 0 },
             children: [
-              cfRun(`• ${rk.text || ""}   `),
-              cfRun(`${cfCbMark(rk.choice === "是")}是  ${cfCbMark(rk.choice === "否")}否  ${cfCbMark(rk.choice === "其它")}其它`)
+              cfRun(`• ${rk.text || ""}　`, { size: 22 }),
+              cfRun(`${cfCbMark(rk.choice === "是")}是 ${cfCbMark(rk.choice === "否")}否 ${cfCbMark(rk.choice === "其它")}其它`, { size: 22 })
             ]
           }));
           const rows = [
             new docx.TableRow({
+              height: { value: 360, rule: docx.HeightRule.ATLEAST },
               children: [
-                cfDocxCell("發文日期", cols[0], { center: true }),
-                cfDocxCell(cfFmtDateZhPlain(d.issueDate), cols[1] + cols[2], { colSpan: 2, center: true }),
-                cfDocxCell("檔案編號", cols[3], { center: true }),
-                cfDocxCell(d.fileNo || "R04-006 工程變更完成通報表-", cols[4] + cols[5] + cols[6] + cols[7], { colSpan: 4 })
+                cfDocxCell("發文日期", 1276, { colSpan: 2, center: true, size: 20 }),
+                cfDocxCell(cfFmtDateZhPlain(d.issueDate), 2268, { colSpan: 2, center: true, size: 20 }),
+                cfDocxCell("檔案編號", 1470, { center: true }),
+                cfDocxCell(d.fileNo || "R04-006 工程變更完成通報表-", 5015, { colSpan: 4 })
               ]
             }),
             new docx.TableRow({
+              height: { value: 760, rule: docx.HeightRule.ATLEAST },
               children: [
-                cfDocxCell("發行部門", cols[0], { center: true }),
-                cfDocxCell(deptLine1 + "\n" + deptLine2, W - cols[0], { colSpan: 7 })
+                cfDocxCell("發行部門", 1276, { colSpan: 2, center: true }),
+                cfDocxCell(deptLine1 + "\n" + deptLine2, 8753, { colSpan: 7, size: 22 })
               ]
             }),
-            new docx.TableRow({ children: [cfDocxCell("機型", cols[0], { center: true }), cfDocxCell(d.modelCode || "", W - cols[0], { colSpan: 7 })] }),
-            new docx.TableRow({ children: [cfDocxCell("品名", cols[0], { center: true }), cfDocxCell(d.productName || "", W - cols[0], { colSpan: 7 })] }),
-            new docx.TableRow({ children: [cfDocxCell("變更時限", cols[0], { center: true }), cfDocxCell(tlText, W - cols[0], { colSpan: 7 })] }),
-            new docx.TableRow({ children: [cfDocxCell("變更性質", cols[0], { center: true }), cfDocxCell(natureText, W - cols[0], { colSpan: 7 })] }),
-            new docx.TableRow({ children: [cfDocxCell("變更內容", W, { colSpan: 8, center: true })] }),
+            new docx.TableRow({ height: { value: 423, rule: docx.HeightRule.ATLEAST }, children: [cfDocxCell("機型", 1276, { colSpan: 2, center: true }), cfDocxCell(d.modelCode || "", 8753, { colSpan: 7 })] }),
+            new docx.TableRow({ height: { value: 423, rule: docx.HeightRule.ATLEAST }, children: [cfDocxCell("品名", 1276, { colSpan: 2, center: true }), cfDocxCell(d.productName || "", 8753, { colSpan: 7 })] }),
+            new docx.TableRow({ height: { value: 423, rule: docx.HeightRule.ATLEAST }, children: [cfDocxCell("變更時限", 1276, { colSpan: 2, center: true }), cfDocxCell(tlText, 8753, { colSpan: 7 })] }),
+            new docx.TableRow({ height: { value: 423, rule: docx.HeightRule.ATLEAST }, children: [cfDocxCell("變更性質", 1276, { colSpan: 2, center: true }), cfDocxCell(natureText, 8753, { colSpan: 7 })] }),
+            new docx.TableRow({ height: { value: 245, rule: docx.HeightRule.ATLEAST }, children: [cfDocxCell("變更內容", W, { colSpan: 9, center: true })] }),
             new docx.TableRow({
-              height: { value: 2600, rule: docx.HeightRule.ATLEAST },
+              height: { value: 1916, rule: docx.HeightRule.ATLEAST },
               children: [
                 new docx.TableCell({
-                  columnSpan: 8,
+                  columnSpan: 9,
                   width: { size: W, type: docx.WidthType.DXA },
                   borders: cfDocxBorders(),
-                  margins: { top: 100, bottom: 100, left: 140, right: 140 },
+                  margins: { top: 80, bottom: 80, left: 115, right: 115 },
                   verticalAlign: docx.VerticalAlign.TOP,
-                  children: cfBuildDocxBlocks(d.blocks, imgMetaMap, W - 280)
+                  children: cfBuildDocxBlocks(d.blocks, imgMetaMap, W - 230)
                 })
               ]
             }),
-            new docx.TableRow({ children: [cfDocxCell("變更文件（各部門若有需求請和研發部申請）", W, { colSpan: 8, center: true })] }),
+            new docx.TableRow({ height: { value: 221, rule: docx.HeightRule.ATLEAST }, children: [cfDocxCell("變更文件（各部門若有需求請和研發部申請）", W, { colSpan: 9, center: true })] }),
             new docx.TableRow({
               children: [
                 new docx.TableCell({
-                  columnSpan: 8,
+                  columnSpan: 9,
                   width: { size: W, type: docx.WidthType.DXA },
                   borders: cfDocxBorders(),
-                  margins: { top: 80, bottom: 80, left: 140, right: 140 },
+                  margins: { top: 60, bottom: 60, left: 115, right: 115 },
                   children: docParas
                 })
               ]
             }),
             new docx.TableRow({
+              height: { value: 203, rule: docx.HeightRule.ATLEAST },
               children: [
-                cfDocxCell("現況評估(風險與機會)", cols[0] + cols[1] + cols[2] + cols[3] + cols[4] + cols[5], { colSpan: 6, center: true }),
-                cfDocxCell("發行章", cols[6] + cols[7], { colSpan: 2, center: true })
+                cfDocxCell("現況評估(風險與機會)", 7513, { colSpan: 7, center: true }),
+                cfDocxCell("發行章", 2516, { colSpan: 2, center: true })
               ]
             }),
             new docx.TableRow({
-              height: { value: 2100, rule: docx.HeightRule.ATLEAST },
+              height: { value: 2106, rule: docx.HeightRule.ATLEAST },
               children: [
                 new docx.TableCell({
-                  columnSpan: 6,
-                  width: { size: cols[0] + cols[1] + cols[2] + cols[3] + cols[4] + cols[5], type: docx.WidthType.DXA },
+                  columnSpan: 7,
+                  width: { size: 7513, type: docx.WidthType.DXA },
                   borders: cfDocxBorders(),
-                  margins: { top: 80, bottom: 80, left: 120, right: 120 },
+                  margins: { top: 60, bottom: 60, left: 115, right: 115 },
                   verticalAlign: docx.VerticalAlign.TOP,
                   children: riskParas
                 }),
                 new docx.TableCell({
                   columnSpan: 2,
-                  width: { size: cols[6] + cols[7], type: docx.WidthType.DXA },
+                  width: { size: 2516, type: docx.WidthType.DXA },
                   borders: cfDocxBorders(),
-                  margins: { top: 80, bottom: 80, left: 100, right: 100 },
+                  margins: { top: 60, bottom: 60, left: 100, right: 100 },
                   verticalAlign: docx.VerticalAlign.BOTTOM,
-                  children: [new docx.Paragraph({ children: [cfRun("發文：" + (d.stampIssueText || ""))] })]
+                  children: [new docx.Paragraph({ spacing: { before: 0, after: 0 }, children: [cfRun("發文：" + (d.stampIssueText || ""))] })]
                 })
               ]
             }),
-            new docx.TableRow({ children: [cfDocxCell("備註", W, { colSpan: 8, center: true })] }),
+            new docx.TableRow({ height: { value: 355, rule: docx.HeightRule.ATLEAST }, children: [cfDocxCell("備註", W, { colSpan: 9, center: true })] }),
             new docx.TableRow({
-              height: { value: 900, rule: docx.HeightRule.ATLEAST },
-              children: [cfDocxCell(d.remark || "", W, { colSpan: 8, vAlign: docx.VerticalAlign.TOP })]
+              height: { value: 1177, rule: docx.HeightRule.ATLEAST },
+              children: [cfDocxCell(d.remark || "", W, { colSpan: 9, vAlign: docx.VerticalAlign.TOP })]
             }),
             new docx.TableRow({
-              height: { value: 520, rule: docx.HeightRule.ATLEAST },
+              height: { value: 423, rule: docx.HeightRule.ATLEAST },
               children: [
-                cfDocxCell("核准", cols[0], { center: true }), cfDocxCell(d.approver || "", cols[1], { center: true }),
-                cfDocxCell("直屬主管", cols[2], { center: true }), cfDocxCell(d.supervisor || "", cols[3], { center: true }),
-                cfDocxCell("負責人", cols[4], { center: true }), cfDocxCell(d.owner || "", cols[5], { center: true }),
-                cfDocxCell("測試", cols[6], { center: true }), cfDocxCell(d.tester || "", cols[7], { center: true })
+                cfDocxCell("核准", 709, { center: true, size: 28 }), cfDocxCell(d.approver || "", 1559, { colSpan: 2, center: true }),
+                cfDocxCell("直屬主管", 1276, { center: true, size: 28 }), cfDocxCell(d.supervisor || "", 1470, { center: true }),
+                cfDocxCell("負責人", 940, { center: true, size: 28 }), cfDocxCell(d.owner || "", 1559, { center: true }),
+                cfDocxCell("測試", 851, { center: true, size: 28 }), cfDocxCell(d.tester || "", 1665, { center: true })
               ]
             })
           ];
@@ -11705,41 +11727,47 @@
               </tr>
             </table>`;
         },
+        docxPageMargin: { top: 567, right: 567, bottom: 737, left: 1134, header: 851, footer: 851 },
+        docxTableWidth: 10153,
         buildDocxBody(rec, imgMetaMap) {
           const d = rec.formData || {};
           const modRows = Array.isArray(d.modRows) ? d.modRows : [];
-          const W = 9906;
-          const cols = [1783, 1882, 1288, 1783, 1882, 1288]; // sum = 9906
+          // 完全對齊原檔 R04-007工程變更說明-07.doc 之精確欄寬（總寬 10153 dxa）與列高
+          const W = 10153;
+          const cols = [1843, 1843, 1328, 1932, 1843, 1364]; // sum = 10153
           const rows = [
             new docx.TableRow({
+              height: { value: 423, rule: docx.HeightRule.ATLEAST },
               children: [
                 cfDocxCell("填表日期", cols[0], { center: true }),
                 cfDocxCell(cfFmtDateZhPlain(d.fillDate), cols[1], { center: true }),
                 cfDocxCell("檔案編號", cols[2], { center: true }),
-                cfDocxCell(d.fileNo || "R04-007 工程變更說明-", cols[3] + cols[4] + cols[5], { colSpan: 3 })
+                cfDocxCell(d.fileNo || "R04-007 工程變更說明-", cols[3] + cols[4] + cols[5], { colSpan: 3, size: 20 })
               ]
             }),
             new docx.TableRow({
+              height: { value: 423, rule: docx.HeightRule.ATLEAST },
               children: [
                 cfDocxCell("機型", cols[0], { center: true }),
                 cfDocxCell(d.modelCode || "", W - cols[0], { colSpan: 5 })
               ]
             }),
-            new docx.TableRow({ children: [cfDocxCell("修 改 說 明 ／ 修 改 內 容", W, { colSpan: 6, center: true })] }),
+            new docx.TableRow({ height: { value: 423, rule: docx.HeightRule.ATLEAST }, children: [cfDocxCell("修 改 說 明 / 修 改 內 容", W, { colSpan: 6, center: true })] }),
             new docx.TableRow({
-              height: { value: 7500, rule: docx.HeightRule.ATLEAST },
+              height: { value: 8941, rule: docx.HeightRule.ATLEAST },
               children: [
                 new docx.TableCell({
                   columnSpan: 6,
                   width: { size: W, type: docx.WidthType.DXA },
                   borders: cfDocxBorders(),
-                  margins: { top: 120, bottom: 120, left: 150, right: 150 },
+                  margins: { top: 80, bottom: 80, left: 115, right: 115 },
                   verticalAlign: docx.VerticalAlign.TOP,
-                  children: cfBuildDocxBlocks(d.blocks, imgMetaMap, W - 300)
+                  children: cfBuildDocxBlocks(d.blocks, imgMetaMap, W - 230)
                 })
               ]
             }),
             new docx.TableRow({
+              height: { value: 256, rule: docx.HeightRule.ATLEAST },
               children: [
                 cfDocxCell("修改項目", cols[0], { center: true }),
                 cfDocxCell("修改日期", cols[1], { center: true }),
@@ -11752,32 +11780,33 @@
           ];
           modRows.forEach(row => {
             rows.push(new docx.TableRow({
+              height: { value: 427, rule: docx.HeightRule.ATLEAST },
               children: [
-                cfDocxCell(`${cfCbMark(row.left?.checked)}${row.left?.label || ""}${row.left?.custom ? "：" + row.left.custom : ""}`, cols[0]),
-                cfDocxCell(cfFmtDateZhPlain(row.left?.date), cols[1], { center: true }),
-                cfDocxCell(row.left?.owner || "", cols[2], { center: true }),
-                cfDocxCell(`${cfCbMark(row.right?.checked)}${row.right?.label || ""}${row.right?.custom ? "：" + row.right.custom : ""}`, cols[3]),
-                cfDocxCell(cfFmtDateZhPlain(row.right?.date), cols[4], { center: true }),
-                cfDocxCell(row.right?.owner || "", cols[5], { center: true })
+                cfDocxCell(`${cfCbMark(row.left?.checked)}${row.left?.label || ""}${row.left?.custom ? "：" + row.left.custom : ""}`, cols[0], { size: 22 }),
+                cfDocxCell(cfFmtDateZhPlain(row.left?.date), cols[1], { center: true, size: 22 }),
+                cfDocxCell(row.left?.owner || "", cols[2], { center: true, size: 22 }),
+                cfDocxCell(`${cfCbMark(row.right?.checked)}${row.right?.label || ""}${row.right?.custom ? "：" + row.right.custom : ""}`, cols[3], { size: 22 }),
+                cfDocxCell(cfFmtDateZhPlain(row.right?.date), cols[4], { center: true, size: 22 }),
+                cfDocxCell(row.right?.owner || "", cols[5], { center: true, size: 22 })
               ]
             }));
           });
-          const sigCols = [990, 1486, 1288, 1189, 1189, 1288, 990, 1486]; // sum = 9906
+          const sigCols = [709, 1701, 1276, 1328, 940, 1701, 1134, 1364]; // sum = 10153 (對齊原檔精確寬度)
           const sigTable = new docx.Table({
             width: { size: W, type: docx.WidthType.DXA },
             columnWidths: sigCols,
             layout: docx.TableLayoutType.FIXED,
             rows: [
               new docx.TableRow({
-                height: { value: 520, rule: docx.HeightRule.ATLEAST },
+                height: { value: 633, rule: docx.HeightRule.ATLEAST },
                 children: [
-                  cfDocxCell("核准", sigCols[0], { center: true, noTopBorder: true }),
+                  cfDocxCell("核准", sigCols[0], { center: true, size: 28, noTopBorder: true }),
                   cfDocxCell(d.approver || "", sigCols[1], { center: true, noTopBorder: true }),
-                  cfDocxCell("直屬主管", sigCols[2], { center: true, noTopBorder: true }),
+                  cfDocxCell("直屬主管", sigCols[2], { center: true, size: 28, noTopBorder: true }),
                   cfDocxCell(d.supervisor || "", sigCols[3], { center: true, noTopBorder: true }),
-                  cfDocxCell("負責人", sigCols[4], { center: true, noTopBorder: true }),
+                  cfDocxCell("負責人", sigCols[4], { center: true, size: 28, noTopBorder: true }),
                   cfDocxCell(d.owner || "", sigCols[5], { center: true, noTopBorder: true }),
-                  cfDocxCell("測試", sigCols[6], { center: true, noTopBorder: true }),
+                  cfDocxCell("測試", sigCols[6], { center: true, size: 28, noTopBorder: true }),
                   cfDocxCell(d.tester || "", sigCols[7], { center: true, noTopBorder: true })
                 ]
               })
@@ -12545,22 +12574,23 @@
     }
 
     function cfRun(text, opts = {}) {
+      const f = opts.font || "標楷體";
       return new docx.TextRun({
         text: String(text || ""),
         bold: Boolean(opts.bold),
         color: opts.color || "000000",
-        size: opts.size || 21, // 10.5pt
+        size: opts.size || 24, // 原檔標準 12pt (24 half-points)
         font: {
-          name: opts.font || "新細明體",
-          eastAsia: opts.font || "新細明體",
-          ascii: opts.ascii || "Times New Roman",
-          hAnsi: opts.ascii || "Times New Roman"
+          name: f,
+          eastAsia: f,
+          ascii: opts.ascii || f,
+          hAnsi: opts.ascii || f
         }
       });
     }
 
     function cfDocxBorders(noTopBorder = false) {
-      const side = { style: docx.BorderStyle.SINGLE, size: 6, color: "000000" };
+      const side = { style: docx.BorderStyle.SINGLE, size: 4, color: "000000" }; // 原檔 0.5pt 細黑框
       return {
         top: noTopBorder ? { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" } : side,
         bottom: side,
@@ -12573,8 +12603,8 @@
       const lines = String(text || "").split("\n");
       const paras = lines.map(line => new docx.Paragraph({
         alignment: opts.center ? docx.AlignmentType.CENTER : docx.AlignmentType.LEFT,
-        spacing: { before: 40, after: 40 },
-        children: [cfRun(line, { bold: opts.bold, size: opts.size || 21 })]
+        spacing: { before: 0, after: 0 }, // 原檔單行間距
+        children: [cfRun(line, { bold: opts.bold, size: opts.size || 24 })]
       }));
       return new docx.TableCell({
         columnSpan: opts.colSpan || undefined,
@@ -12582,7 +12612,7 @@
         width: { size: widthDxa, type: docx.WidthType.DXA },
         borders: cfDocxBorders(Boolean(opts.noTopBorder)),
         verticalAlign: opts.vAlign || docx.VerticalAlign.CENTER,
-        margins: { top: 60, bottom: 60, left: 100, right: 100 },
+        margins: { top: 40, bottom: 40, left: 108, right: 108 },
         children: paras
       });
     }
@@ -12596,8 +12626,8 @@
           const lines = String(blk.text || "").split("\n");
           lines.forEach(line => {
             out.push(new docx.Paragraph({
-              spacing: { before: 40, after: 40, line: 300 },
-              children: [cfRun(line, { size: 22 })]
+              spacing: { before: 0, after: 0 },
+              children: [cfRun(line, { size: 24 })]
             }));
           });
         } else if (blk.type === "table") {
@@ -12614,11 +12644,11 @@
                 width: { size: colW, type: docx.WidthType.DXA },
                 borders: cfDocxBorders(),
                 shading: isHdr ? { fill: "F2F2F2" } : undefined,
-                margins: { top: 50, bottom: 50, left: 80, right: 80 },
+                margins: { top: 40, bottom: 40, left: 80, right: 80 },
                 children: [new docx.Paragraph({
                   alignment: isHdr ? docx.AlignmentType.CENTER : docx.AlignmentType.LEFT,
-                  spacing: { before: 20, after: 20 },
-                  children: [cfRun((r && r[cIdx]) || "", { bold: isHdr, size: 20 })]
+                  spacing: { before: 0, after: 0 },
+                  children: [cfRun((r && r[cIdx]) || "", { bold: isHdr, size: 22 })]
                 })]
               });
             })
@@ -12629,7 +12659,7 @@
             layout: docx.TableLayoutType.FIXED,
             rows: tRows
           }));
-          out.push(new docx.Paragraph({ spacing: { before: 40, after: 40 }, children: [] }));
+          out.push(new docx.Paragraph({ spacing: { before: 0, after: 0 }, children: [] }));
         } else if (blk.type === "image") {
           const items = (blk.items || []).filter(im => im.fileId && imgMetaMap[im.fileId]);
           if (!items.length) return;
@@ -12725,46 +12755,51 @@
           left: { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" },
           right: { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" }
         };
+        const tblW = tpl.docxTableWidth || 10261;
+        const metaW = 1873;
+        const sideW = metaW;
+        const midW = tblW - sideW - metaW;
         const titleTable = new docx.Table({
-          width: { size: 9906, type: docx.WidthType.DXA },
-          columnWidths: [2000, 5906, 2000],
+          width: { size: tblW, type: docx.WidthType.DXA },
+          columnWidths: [sideW, midW, metaW],
           layout: docx.TableLayoutType.FIXED,
           rows: [new docx.TableRow({
             children: [
-              new docx.TableCell({ width: { size: 2000, type: docx.WidthType.DXA }, borders: noBorder, children: [new docx.Paragraph({ children: [] })] }),
+              new docx.TableCell({ width: { size: sideW, type: docx.WidthType.DXA }, borders: noBorder, children: [new docx.Paragraph({ spacing: { before: 0, after: 0 }, children: [] })] }),
               new docx.TableCell({
-                width: { size: 5906, type: docx.WidthType.DXA }, borders: noBorder, verticalAlign: docx.VerticalAlign.BOTTOM,
+                width: { size: midW, type: docx.WidthType.DXA }, borders: noBorder, verticalAlign: docx.VerticalAlign.BOTTOM,
                 children: [new docx.Paragraph({
                   alignment: docx.AlignmentType.CENTER,
-                  spacing: { before: 40, after: 80 },
-                  children: [cfRun(tpl.name, { bold: true, size: 34, font: "微軟正黑體" })]
+                  spacing: { before: 0, after: 40 },
+                  children: [cfRun(tpl.name, { bold: true, size: 36, font: "標楷體" })]
                 })]
               }),
               new docx.TableCell({
-                width: { size: 2000, type: docx.WidthType.DXA }, borders: noBorder, verticalAlign: docx.VerticalAlign.BOTTOM,
+                width: { size: metaW, type: docx.WidthType.DXA }, borders: noBorder, verticalAlign: docx.VerticalAlign.BOTTOM,
                 children: [
-                  new docx.Paragraph({ alignment: docx.AlignmentType.RIGHT, spacing: { before: 0, after: 20 }, children: [cfRun("表單編號：" + tpl.code, { size: 18, font: "微軟正黑體" })] }),
-                  new docx.Paragraph({ alignment: docx.AlignmentType.RIGHT, spacing: { before: 0, after: 60 }, children: [cfRun("版次：" + tpl.version, { size: 18, font: "微軟正黑體" })] })
+                  new docx.Paragraph({ alignment: docx.AlignmentType.RIGHT, spacing: { before: 0, after: 0 }, children: [cfRun("表單編號：" + tpl.code, { size: 20, font: "標楷體" })] }),
+                  new docx.Paragraph({ alignment: docx.AlignmentType.RIGHT, spacing: { before: 0, after: 20 }, children: [cfRun("版次：" + tpl.version, { size: 20, font: "標楷體" })] })
                 ]
               })
             ]
           })]
         });
 
+        const pgMargin = tpl.docxPageMargin || { top: 567, right: 567, bottom: 737, left: 1134, header: 851, footer: 851 };
         const doc = new docx.Document({
           sections: [{
             properties: {
               page: {
                 size: { width: 11906, height: 16838 }, // A4 portrait
-                margin: { top: 1050, right: 1000, bottom: 900, left: 1000, header: 420, footer: 420 }
+                margin: pgMargin
               }
             },
             headers: {
               default: new docx.Header({
                 children: [new docx.Paragraph({
                   alignment: docx.AlignmentType.CENTER,
-                  spacing: { before: 0, after: 80 },
-                  children: [new docx.ImageRun({ data: logoBytes, transformation: { width: 288, height: 54 } })]
+                  spacing: { before: 0, after: 40 },
+                  children: [new docx.ImageRun({ data: logoBytes, transformation: { width: 304, height: 57 } })]
                 })]
               })
             },
