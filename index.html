@@ -13,6 +13,7 @@
   <title>RD 研發平台 V4.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js" defer></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <style>
     :root {
@@ -165,6 +166,7 @@
     @keyframes skel { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
 
     /* 正式實驗報告 PDF 列印專屬樣式 */
+    #company-form-print-sheet { display: none; }
     @media print {
       body { background: #FFFFFF !important; color: #111111 !important; }
       #auth-gate-screen, #app-sidebar, #app-topbar, .no-print { display: none !important; }
@@ -172,7 +174,33 @@
       #main-scroll-area { overflow: visible !important; padding: 0 !important; }
       .print-flat { border: none !important; box-shadow: none !important; padding: 0 !important; }
       .print-break-avoid { break-inside: avoid; page-break-inside: avoid; }
+      /* 公司表單獨立 A4 精準列印模式 */
+      body.printing-company-form #app-shell { display: none !important; }
+      body.printing-company-form #company-form-print-sheet { display: block !important; }
+      @page { size: A4 portrait; margin: 12mm 14mm 12mm 14mm; }
     }
+    /* 公司表單列印專用樣式（還原上泰公司表單格式） */
+    .cf-print-wrap { width: 100%; font-family: "PMingLiU", "新細明體", "Microsoft JhengHei", serif; color: #000; font-size: 11pt; line-height: 1.45; }
+    .cf-print-outer { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    .cf-print-outer > thead td { border: none !important; padding: 0 0 6pt 0; text-align: center; }
+    .cf-print-logo { height: 14.5mm; width: auto; display: inline-block; vertical-align: middle; }
+    .cf-print-title-row { display: flex; align-items: flex-end; justify-content: space-between; margin: 2pt 0 4pt 0; }
+    .cf-print-title-spacer { width: 32mm; }
+    .cf-print-title { flex: 1; text-align: center; font-family: "Microsoft JhengHei", "微軟正黑體", "PMingLiU", sans-serif; font-size: 17pt; font-weight: 700; letter-spacing: 1pt; }
+    .cf-print-meta { width: 36mm; text-align: right; font-size: 9pt; line-height: 1.3; font-family: "Microsoft JhengHei", "PMingLiU", sans-serif; }
+    .cf-grid { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.2pt solid #000; }
+    .cf-grid td, .cf-grid th { border: 0.75pt solid #000; padding: 3.5pt 5pt; vertical-align: middle; word-break: break-word; font-size: 10.5pt; }
+    .cf-grid td.cf-lbl { text-align: center; font-weight: 500; }
+    .cf-grid td.cf-sec-hdr { text-align: center; font-weight: 500; padding: 3pt 5pt; }
+    .cf-grid td.cf-content-cell { vertical-align: top; padding: 6pt 8pt; min-height: 115mm; }
+    .cf-cb { display: inline-block; margin-right: 7pt; white-space: nowrap; }
+    .cf-inner-table { width: 100%; border-collapse: collapse; margin: 5pt 0; table-layout: fixed; }
+    .cf-inner-table th, .cf-inner-table td { border: 0.6pt solid #333; padding: 3pt 4.5pt; font-size: 10pt; vertical-align: top; text-align: left; }
+    .cf-inner-table th { background: #F2F2F2; font-weight: 700; text-align: center; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .cf-img-block { margin: 6pt 0; break-inside: avoid; page-break-inside: avoid; text-align: center; }
+    .cf-img-pair { display: flex; gap: 8pt; justify-content: center; align-items: flex-start; margin: 6pt 0; break-inside: avoid; page-break-inside: avoid; }
+    .cf-img-pair > div { flex: 1; text-align: center; min-width: 0; }
+    .cf-img-cap { font-size: 9.5pt; color: #333; margin-top: 2pt; text-align: center; }
 
     /* ===== V4 莫蘭迪工程工具視覺覆寫（暖灰底、無漸層陰影、6px 俐落圓角、中文字 >= 12px） ===== */
     :root {
@@ -1200,6 +1228,23 @@
     </div>
   </div>
 
+  <!-- 公司表單：選擇要新增的表單範本 -->
+  <div id="modal-new-company-form" class="hidden fixed inset-0 z-50 bg-black/35 flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl border border-[#D6D3CA] shadow-xl w-full max-w-lg overflow-hidden text-xs">
+      <div class="px-5 py-3.5 bg-[#F4F2EC] border-b border-[#D6D3CA] flex justify-between items-center">
+        <h3 class="text-sm font-semibold text-[#262D30]">選擇要填寫的公司表單</h3>
+        <button type="button" onclick="closeModal('modal-new-company-form')" class="text-[#7A848A] hover:text-[#262D30]">✕</button>
+      </div>
+      <div id="new-company-form-list" class="p-4 space-y-2.5 max-h-[70vh] overflow-y-auto"></div>
+      <div class="px-5 py-3 bg-[#FAF9F6] border-t border-[#EFECE4] flex justify-end">
+        <button type="button" onclick="closeModal('modal-new-company-form')" class="px-3.5 py-1.5 rounded-lg border border-[#D6D3CA] text-[#526068]">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 公司表單獨立 A4 列印容器（僅於輸出 PDF 時顯示） -->
+  <div id="company-form-print-sheet"></div>
+
   <!-- 資料更新鎖定提示框（雲端同步完成前阻擋其他操作，防止重複點擊） -->
   <div id="backend-version-warn" class="hidden fixed bottom-3 left-1/2 -translate-x-1/2 z-[95] max-w-[92vw] w-[640px] rounded-lg shadow-lg bg-[#A94438] text-white text-[12.5px] leading-relaxed px-4 py-2 text-center pointer-events-none no-print"></div>
   <!-- 載入與存檔半透明布幕：極簡線條貓追滾動毛線球（最少顯示 3 秒） -->
@@ -1340,7 +1385,15 @@
       allUsers: [], meetings: [], meetingItems: [], models: [], notices: [], questions: [], ideas: [],
       inspectorInfo: null, inspInfoEdit: false, inlineMiOp: null,
       meetingTab: "ITEMS", meetingFilter: "OPEN", meetingSeries: "",
-      infoTab: "NOTICES", infoFilter: "", infoSearch: "", ideaTab: "ACTIVE", ideaSort: "NEW"
+      infoTab: "NOTICES", infoFilter: "", infoSearch: "", ideaTab: "ACTIVE", ideaSort: "NEW",
+      // 公司表單填寫與輸出模組
+      companyForms: [],
+      companyFormDetailCache: {},
+      activeCompanyFormId: "",
+      companyFormDraft: null,
+      companyFormDirty: false,
+      companyFormFilter: "ALL",
+      companyFormSearch: ""
     };
 
     // =========================================================================
@@ -1409,6 +1462,9 @@
       save_lab_report: "正在儲存實驗報告…",
       delete_lab_report: "正在刪除實驗報告…",
       upload_lab_image: "正在上傳並壓縮圖片…",
+      upload_form_image: "正在上傳表單圖片至雲端…",
+      save_company_form: "正在儲存公司表單…",
+      delete_company_form: "正在刪除公司表單…",
       send_lab_report: "正在寄送實驗報告通知…",
       ack_lab_report: "正在送出查閱確認與意見…",
       save_lab_template: "正在儲存實驗樣本…",
@@ -1767,6 +1823,7 @@
         STATE.notices = d.notices || [];
         STATE.questions = d.questions || [];
         STATE.ideas = d.ideas || [];
+        STATE.companyForms = d.companyForms || [];
 
         if (dotEl) dotEl.className = "w-2 h-2 rounded-full bg-[#56725B] shrink-0";
         if (lblEl) lblEl.innerText = "同步";
@@ -1777,7 +1834,7 @@
           if (freshMe) STATE.me = { ...STATE.me, ...freshMe };
           renderMySidebarAvatar();
           renderSidebar();
-          if (!STATE.reportDirty && !STATE.templateDirty) renderPage();
+          if (!STATE.reportDirty && !STATE.templateDirty && !STATE.companyFormDirty) renderPage();
         }
         if (!silent) showToast("雲端資料已更新");
       } catch (err) {
@@ -1794,7 +1851,7 @@
     function startAutoSync() {
       if (STATE.autoTimer) clearInterval(STATE.autoTimer);
       STATE.autoTimer = setInterval(async () => {
-        if (!STATE.token || document.hidden || STATE.reportDirty || STATE.templateDirty) return;
+        if (!STATE.token || document.hidden || STATE.reportDirty || STATE.templateDirty || STATE.companyFormDirty) return;
         // 使用者正在中欄或右欄輸入文字時暫緩背景重繪，避免打字到一半畫面閃動
         const ae = document.activeElement;
         if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA") && (document.getElementById("page-root")?.contains(ae) || document.getElementById("app-inspector")?.contains(ae))) return;
@@ -1812,17 +1869,23 @@
     // =========================================================================
     function setReportDirty(flag) {
       STATE.reportDirty = Boolean(flag);
-      document.getElementById("dirty-badge")?.classList.toggle("hidden", !(STATE.reportDirty || STATE.templateDirty));
+      document.getElementById("dirty-badge")?.classList.toggle("hidden", !(STATE.reportDirty || STATE.templateDirty || STATE.companyFormDirty));
     }
 
     function setTemplateDirty(flag) {
       STATE.templateDirty = Boolean(flag);
-      document.getElementById("dirty-badge")?.classList.toggle("hidden", !(STATE.reportDirty || STATE.templateDirty));
+      document.getElementById("dirty-badge")?.classList.toggle("hidden", !(STATE.reportDirty || STATE.templateDirty || STATE.companyFormDirty));
+    }
+
+    function setCompanyFormDirty(flag) {
+      STATE.companyFormDirty = Boolean(flag);
+      document.getElementById("dirty-badge")?.classList.toggle("hidden", !(STATE.reportDirty || STATE.templateDirty || STATE.companyFormDirty));
     }
 
     function confirmLeaveIfDirty() {
       if (STATE.reportDirty) return confirm("實驗報告尚有未儲存的修改，確定要離開嗎？");
       if (STATE.templateDirty) return confirm("實驗樣本尚有未儲存的修改，確定要離開嗎？");
+      if (STATE.companyFormDirty) return confirm("公司表單尚有未儲存的修改，確定要離開嗎？");
       return true;
     }
 
@@ -1921,6 +1984,7 @@
       toggleMobileInspector(false);
       setReportDirty(false);
       setTemplateDirty(false);
+      setCompanyFormDirty(false);
       if (navKey === "exec") navKey = "projects";
       if (isExternalLocal() && navKey !== "info") navKey = "info";
       STATE.nav = navKey;
@@ -1940,7 +2004,9 @@
       STATE.inspectorAdminUserAcc = "";
       STATE.inspMsMenuId = "";
       STATE.inspDelayMsId = "";
-      if (navKey === "admin" || navKey === "projects" || navKey === "mywork" || navKey === "meetings" || navKey === "info" || navKey === "ideas") {
+      STATE.activeCompanyFormId = "";
+      STATE.companyFormDraft = null;
+      if (navKey === "admin" || navKey === "projects" || navKey === "mywork" || navKey === "meetings" || navKey === "info" || navKey === "ideas" || navKey === "forms") {
         STATE.rightOpen = false;
       } else if (navKey === "timeline") {
         if (!STATE._timelineVisited) {
@@ -1979,6 +2045,9 @@
       if (fourCol) {
         insp.className = "fixed lg:static inset-y-0 right-0 z-40 translate-x-full lg:translate-x-0 transition-all duration-200 w-full sm:w-[380px] lg:w-[340px] xl:w-[380px] 2xl:w-[450px] max-w-[100vw] shrink-0 bg-white border-l border-[#DDD8CE] flex flex-col overflow-hidden no-print";
         det.className = "fixed lg:static inset-y-0 right-0 z-50 lg:z-auto transition-all duration-200 w-full sm:w-[380px] lg:w-[340px] xl:w-[380px] 2xl:w-[450px] max-w-[100vw] shrink-0 bg-[#FCFBFA] border-l border-[#DDD8CE] flex flex-col overflow-hidden no-print";
+      } else if (STATE.nav === "forms" && STATE.companyFormDraft && STATE.rightOpen) {
+        det.classList.add("hidden");
+        insp.className = "fixed lg:static inset-y-0 right-0 z-40 translate-x-full lg:translate-x-0 transition-all duration-200 w-full sm:w-[540px] lg:w-[580px] xl:w-[720px] 2xl:w-[860px] max-w-[100vw] shrink-0 bg-white border-l border-[#DDD8CE] flex flex-col overflow-hidden no-print";
       } else {
         det.classList.add("hidden");
         insp.className = `fixed lg:static inset-y-0 right-0 z-40 translate-x-full lg:translate-x-0 transition-all duration-200 w-full sm:w-[380px] lg:w-[360px] xl:w-[440px] 2xl:w-[500px] max-w-[100vw] shrink-0 bg-white border-l border-[#DDD8CE] flex flex-col overflow-hidden no-print ${STATE.rightOpen ? '' : 'lg:hidden'}`;
@@ -2036,6 +2105,7 @@
         { key: "mywork", short: "我", label: "我的工作", count: myOpenCount, alert: false, dot: alertTotal > 0 },
         { key: "timeline", short: "時", label: "時程與產能", count: 0, alert: false },
         { key: "lab", short: "實", label: "實驗報告", count: pendingLabCount, alert: pendingLabCount > 0 },
+        { key: "forms", short: "表", label: "表單填寫與輸出", count: (STATE.companyForms || []).length, alert: false },
         { key: "meetings", short: "會", label: "會議追蹤", count: myMi.length, alert: myMiOverdue > 0, divider: true },
         { key: "info", short: "產", label: "產品資訊", count: ackCnt + qWait, alert: ackCnt + qWait > 0 },
         { key: "ideas", short: "點", label: "點子庫", count: 0, alert: false }
@@ -2157,6 +2227,9 @@
           if (titleEl) titleEl.innerText = "實驗報告";
           renderLabHome(root);
         }
+      } else if (STATE.nav === "forms") {
+        if (titleEl) titleEl.innerText = "表單填寫與輸出";
+        renderCompanyFormsPage(root);
       } else if (STATE.nav === "meetings") {
         if (titleEl) titleEl.innerText = "會議追蹤";
         renderMeetingsPage(root);
@@ -3554,6 +3627,11 @@
       }
 
       if (det) det.classList.add("hidden");
+
+      if (STATE.nav === "forms" && STATE.companyFormDraft) {
+        renderInspectorCompanyForm(hdr, body);
+        return;
+      }
 
       if (STATE.inspectorInfo && !STATE.inspectorTaskId) {
         renderInspectorInfo(hdr, body);
@@ -10548,7 +10626,7 @@
 
     // 未儲存防呆：實驗報告或實驗樣本尚有修改時，防止誤按重整或關分頁
     window.addEventListener("beforeunload", e => {
-      if (STATE.reportDirty || STATE.templateDirty) {
+      if (STATE.reportDirty || STATE.templateDirty || STATE.companyFormDirty) {
         e.preventDefault();
         e.returnValue = "";
       }
@@ -10580,6 +10658,9 @@
         } else if (STATE.nav === "lab" && STATE.activeTemplateId && STATE.templateDraft) {
           e.preventDefault();
           saveActiveTemplatePage();
+        } else if (STATE.nav === "forms" && STATE.companyFormDraft) {
+          e.preventDefault();
+          saveCurrentCompanyForm();
         }
       }
     });
@@ -10588,7 +10669,8 @@
     window.addEventListener("paste", e => {
       const inLab = STATE.nav === "lab" && STATE.activeReportId && STATE.reportDraft;
       const inTask = Boolean(STATE.activeTaskId || (STATE.rightOpen && STATE.inspectorTaskId));
-      if (!inLab && !inTask) return;
+      const inForm = STATE.nav === "forms" && Boolean(STATE.companyFormDraft);
+      if (!inLab && !inTask && !inForm) return;
       const items = e.clipboardData && e.clipboardData.items;
       if (!items) return;
       for (let i = 0; i < items.length; i++) {
@@ -10598,12 +10680,1931 @@
             e.preventDefault();
             const cap = "截圖_" + new Date().toTimeString().substring(0, 5).replace(":", "");
             if (inLab) uploadLabImageFile(file, cap);
+            else if (inForm) handleFormImagePaste(file, cap);
             else uploadActivityImageFile(file, cap);
             break;
           }
         }
       }
     });
+
+    // =========================================================================
+    // 公司表單填寫與輸出模組（可擴充範本架構 + 積木式區塊編輯器 + Word .docx / A4 PDF 精準輸出）
+    // 未來新增表單：只需在 COMPANY_FORM_TEMPLATES 陣列新增一筆範本定義即可自動整合清單、編輯與輸出
+    // =========================================================================
+    const SUNTEX_LOGO_B64 = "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";
+    const SUNTEX_LOGO_DATA_URL = "data:image/jpeg;base64," + SUNTEX_LOGO_B64;
+
+    const CF_CHANGE_NATURES = ["軟/韌體", "硬體", "機構", "材料/零件", "製程", "其他"];
+    const CF_R04006_DEPTS_ROW1 = ["台北業務部", "台中業務部", "高雄業務部", "國外部", "產品部"];
+    const CF_R04006_DEPTS_ROW2 = ["行政部", "工程課", "生產課", "品管課"];
+    const CF_R04006_DOCS = [
+      { key: "circuit", label: "電路圖", hint: "R03-機型電路圖-版本" },
+      { key: "pcb", label: "零件位置圖", hint: "PCB 版本" },
+      { key: "testSpec", label: "調整測試說明", hint: "R03-機型調整測試說明-版本" },
+      { key: "firmware", label: "軟/韌體變更", hint: "機型_版本 (檔案長度/日期)" },
+      { key: "mech", label: "機構圖", hint: "R03-機構圖面-版本" },
+      { key: "bom", label: "BOM", hint: "BOM-7/8/9 系列-版本" },
+      { key: "other", label: "其他", hint: "說明與版本" }
+    ];
+    const CF_R04007_LEFT_ITEMS = ["規格", "電路圖", "PCB Layout", "BOM", "其他"];
+    const CF_R04007_RIGHT_ITEMS = ["軟/韌體", "調整測試說明", "機構圖", "操作手冊", "其他"];
+
+    function cfFmtDateZh(iso) {
+      if (!iso) return "    年   月   日";
+      const m = String(iso).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (!m) return esc(iso);
+      return `${m[1]} 年 ${parseInt(m[2], 10)} 月 ${parseInt(m[3], 10)} 日`;
+    }
+
+    function cfFmtDateZhPlain(iso) {
+      if (!iso) return "      年    月    日";
+      const m = String(iso).match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (!m) return String(iso);
+      return `${m[1]} 年 ${parseInt(m[2], 10)} 月 ${parseInt(m[3], 10)} 日`;
+    }
+
+    function cfCbMark(checked) { return checked ? "☑" : "☐"; }
+
+    function cfDefaultBlocks() {
+      return [{ id: "blk_" + Date.now() + "_1", type: "text", text: "" }];
+    }
+
+    function cfEnsureBlocks(d) {
+      if (!d.blocks || !Array.isArray(d.blocks)) d.blocks = cfDefaultBlocks();
+      return d.blocks;
+    }
+
+    function cfSupervisorName(me) {
+      if (!me || !me.managerAccount) return "";
+      const mgr = (STATE.allUsers || []).find(u => u.account === me.managerAccount);
+      return mgr ? mgr.name : "";
+    }
+
+    function cfModelDatalistHtml() {
+      const opts = (STATE.models || []).map(m => `<option value="${esc(m.modelCode)}">${esc(m.name || "")}</option>`).join("");
+      return `<datalist id="cf-model-datalist">${opts}</datalist>`;
+    }
+
+    // =========================================================================
+    // 表單範本註冊表（新增公司表單時在此擴充）
+    // =========================================================================
+    const COMPANY_FORM_TEMPLATES = [
+      {
+        code: "R04-005",
+        version: "05",
+        name: "工程變更意見表",
+        desc: "提出工程變更需求、原因與建議事項，供主管判定是否進行工程變更。",
+        fileNoPrefix: "R04-005 工程變更意見表-",
+        dateLabel: "申請日期",
+        contentTitle: "變更原因/建議事項",
+        defaultData(me) {
+          const today = getTodayIso();
+          return {
+            applyDate: today,
+            fileNo: "R04-005 工程變更意見表-" + today.replace(/-/g, ""),
+            department: "研發部",
+            supervisor: cfSupervisorName(me),
+            applicant: me ? me.name : "",
+            modelCode: "",
+            natures: [],
+            natureOther: "",
+            blocks: cfDefaultBlocks(),
+            decision: "", // "進行工程變更" | "不變更歸檔" | ""
+            approver: "",
+            refNotice: ""
+          };
+        },
+        syncMetaFromData(draft) {
+          draft.formDate = draft.formData.applyDate || draft.formDate || getTodayIso();
+          draft.fileNo = draft.formData.fileNo || "";
+          draft.modelCode = draft.formData.modelCode || "";
+        },
+        renderEditor(draft) {
+          const d = draft.formData;
+          const natures = Array.isArray(d.natures) ? d.natures : [];
+          return `
+            <div class="border border-[#262D30] bg-white text-[12.5px] text-[#1C2428] rounded-sm overflow-hidden">
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">申請日期</div>
+                <div class="col-span-3 px-2 py-1.5 border-r border-[#CFCAC0]">
+                  <input type="date" value="${esc(d.applyDate || '')}" oninput="cfSetField('applyDate', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">檔案編號</div>
+                <div class="col-span-5 px-2 py-1.5">
+                  <input type="text" value="${esc(d.fileNo || '')}" oninput="cfSetField('fileNo', this.value)" class="w-full px-2 py-1 border border-[#DDD8CE] rounded text-[12px] font-mono outline-none focus:border-[#4C5E6B]" />
+                </div>
+              </div>
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">申請部門</div>
+                <div class="col-span-2 px-2 py-1.5 border-r border-[#CFCAC0]">
+                  <input type="text" value="${esc(d.department || '')}" oninput="cfSetField('department', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">直屬主管</div>
+                <div class="col-span-2 px-2 py-1.5 border-r border-[#CFCAC0]">
+                  <input type="text" value="${esc(d.supervisor || '')}" oninput="cfSetField('supervisor', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium text-center leading-tight">申請人<br>(填表人)</div>
+                <div class="col-span-2 px-2 py-1.5">
+                  <input type="text" value="${esc(d.applicant || '')}" oninput="cfSetField('applicant', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+              </div>
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">機型</div>
+                <div class="col-span-10 px-2 py-1.5">
+                  <input type="text" list="cf-model-datalist" value="${esc(d.modelCode || '')}" oninput="cfSetField('modelCode', this.value)" placeholder="例如：9PC-350A（可從機型主檔選取或自行輸入）" class="w-full px-2 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+              </div>
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">變更性質</div>
+                <div class="col-span-10 px-2.5 py-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  ${CF_CHANGE_NATURES.map(n => `
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input type="checkbox" ${natures.includes(n) ? "checked" : ""} onchange="cfToggleArrayField('natures', '${esc(n)}')" />
+                      <span>${esc(n)}</span>
+                    </label>
+                  `).join("")}
+                  ${natures.includes("其他") ? `<input type="text" value="${esc(d.natureOther || '')}" oninput="cfSetField('natureOther', this.value)" placeholder="請說明其他性質" class="px-2 py-0.5 border border-[#DDD8CE] rounded text-[12px] w-40 outline-none focus:border-[#4C5E6B]" />` : ""}
+                </div>
+              </div>
+              <div class="bg-[#F7F5F0] px-3 py-1.5 border-b border-[#8C9498] text-center font-medium">變更原因/建議事項</div>
+              <div class="p-3 border-b border-[#8C9498] bg-[#FCFBF8]">
+                ${renderFormBlocksEditor(cfEnsureBlocks(d))}
+              </div>
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-8 border-r border-[#CFCAC0]">
+                  <div class="bg-[#F7F5F0] px-2 py-1 border-b border-[#CFCAC0] text-center font-medium">判定</div>
+                  <div class="px-3 py-2 flex items-center gap-5">
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input type="checkbox" ${d.decision === "進行工程變更" ? "checked" : ""} onchange="cfSetField('decision', this.checked ? '進行工程變更' : '', true)" />
+                      <span>進行工程變更</span>
+                    </label>
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input type="checkbox" ${d.decision === "不變更歸檔" ? "checked" : ""} onchange="cfSetField('decision', this.checked ? '不變更歸檔' : '', true)" />
+                      <span>不變更歸檔</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="col-span-1 bg-[#F7F5F0] border-r border-[#CFCAC0] flex items-center justify-center font-medium">核准</div>
+                <div class="col-span-3 px-2 py-2 flex items-center">
+                  <input type="text" value="${esc(d.approver || '')}" oninput="cfSetField('approver', this.value)" placeholder="（可留空供紙本簽核）" class="w-full px-2 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+              </div>
+              <div class="grid grid-cols-12">
+                <div class="col-span-4 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium text-[12px]">工程變更完成通報參照檔/日期</div>
+                <div class="col-span-8 px-2 py-1.5">
+                  <input type="text" value="${esc(d.refNotice || '')}" oninput="cfSetField('refNotice', this.value)" placeholder="例如：R04-006 工程變更完成通報表-20261230" class="w-full px-2 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+              </div>
+            </div>`;
+        },
+        renderPrintHtml(rec, imgMap) {
+          const d = rec.formData || {};
+          const natures = Array.isArray(d.natures) ? d.natures : [];
+          return `
+            <table class="cf-grid">
+              <colgroup>
+                <col style="width:13%" /><col style="width:18%" /><col style="width:13%" /><col style="width:20%" /><col style="width:14%" /><col style="width:22%" />
+              </colgroup>
+              <tr>
+                <td class="cf-lbl">申請日期</td>
+                <td>${cfFmtDateZh(d.applyDate)}</td>
+                <td class="cf-lbl">檔案編號</td>
+                <td colspan="3">${esc(d.fileNo || "R04-005 工程變更意見表-")}</td>
+              </tr>
+              <tr>
+                <td class="cf-lbl">申請部門</td>
+                <td>${esc(d.department || "")}</td>
+                <td class="cf-lbl">直屬主管</td>
+                <td>${esc(d.supervisor || "")}</td>
+                <td class="cf-lbl">申請人<br>(填表人)</td>
+                <td>${esc(d.applicant || "")}</td>
+              </tr>
+              <tr>
+                <td class="cf-lbl">機型</td>
+                <td colspan="5">${esc(d.modelCode || "")}</td>
+              </tr>
+              <tr>
+                <td class="cf-lbl">變更性質</td>
+                <td colspan="5">
+                  ${CF_CHANGE_NATURES.map(n => `<span class="cf-cb">${cfCbMark(natures.includes(n))}${esc(n)}${n === "其他" && natures.includes("其他") && d.natureOther ? "：" + esc(d.natureOther) : ""}</span>`).join("")}
+                </td>
+              </tr>
+              <tr><td colspan="6" class="cf-sec-hdr">變更原因/建議事項</td></tr>
+              <tr><td colspan="6" class="cf-content-cell" style="min-height:140mm;">${renderFormBlocksPrintHtml(d.blocks, imgMap)}</td></tr>
+              <tr>
+                <td colspan="4" class="cf-lbl">判定</td>
+                <td rowspan="2" class="cf-lbl">核准</td>
+                <td rowspan="2" style="text-align:center;">${esc(d.approver || "")}</td>
+              </tr>
+              <tr>
+                <td colspan="4">
+                  <span class="cf-cb">${cfCbMark(d.decision === "進行工程變更")}進行工程變更</span>
+                  <span class="cf-cb">${cfCbMark(d.decision === "不變更歸檔")}不變更歸檔</span>
+                </td>
+              </tr>
+              <tr>
+                <td colspan="6">工程變更完成通報參照檔/日期：${esc(d.refNotice || "")}</td>
+              </tr>
+            </table>`;
+        },
+        buildDocxBody(rec, imgMetaMap) {
+          const d = rec.formData || {};
+          const natures = Array.isArray(d.natures) ? d.natures : [];
+          const W = 9906;
+          const cols = [1288, 1783, 1288, 1981, 1387, 2179]; // sum = 9906
+          const natureText = CF_CHANGE_NATURES.map(n => `${cfCbMark(natures.includes(n))}${n}${n === "其他" && natures.includes("其他") && d.natureOther ? "：" + d.natureOther : ""}`).join("  ");
+          const rows = [
+            new docx.TableRow({
+              children: [
+                cfDocxCell("申請日期", cols[0], { center: true }),
+                cfDocxCell(cfFmtDateZhPlain(d.applyDate), cols[1], { center: true }),
+                cfDocxCell("檔案編號", cols[2], { center: true }),
+                cfDocxCell(d.fileNo || "R04-005 工程變更意見表-", cols[3] + cols[4] + cols[5], { colSpan: 3 })
+              ]
+            }),
+            new docx.TableRow({
+              children: [
+                cfDocxCell("申請部門", cols[0], { center: true }),
+                cfDocxCell(d.department || "", cols[1], { center: true }),
+                cfDocxCell("直屬主管", cols[2], { center: true }),
+                cfDocxCell(d.supervisor || "", cols[3], { center: true }),
+                cfDocxCell("申請人\n(填表人)", cols[4], { center: true }),
+                cfDocxCell(d.applicant || "", cols[5], { center: true })
+              ]
+            }),
+            new docx.TableRow({
+              children: [
+                cfDocxCell("機型", cols[0], { center: true }),
+                cfDocxCell(d.modelCode || "", W - cols[0], { colSpan: 5 })
+              ]
+            }),
+            new docx.TableRow({
+              children: [
+                cfDocxCell("變更性質", cols[0], { center: true }),
+                cfDocxCell(natureText, W - cols[0], { colSpan: 5 })
+              ]
+            }),
+            new docx.TableRow({
+              children: [cfDocxCell("變更原因/建議事項", W, { colSpan: 6, center: true })]
+            }),
+            new docx.TableRow({
+              height: { value: 7800, rule: docx.HeightRule.ATLEAST },
+              children: [
+                new docx.TableCell({
+                  columnSpan: 6,
+                  width: { size: W, type: docx.WidthType.DXA },
+                  borders: cfDocxBorders(),
+                  margins: { top: 120, bottom: 120, left: 150, right: 150 },
+                  verticalAlign: docx.VerticalAlign.TOP,
+                  children: cfBuildDocxBlocks(d.blocks, imgMetaMap, W - 300)
+                })
+              ]
+            }),
+            new docx.TableRow({
+              children: [
+                cfDocxCell("判定", cols[0] + cols[1] + cols[2] + cols[3], { colSpan: 4, center: true }),
+                cfDocxCell("核准", cols[4], { rowSpan: 2, center: true }),
+                cfDocxCell(d.approver || "", cols[5], { rowSpan: 2, center: true })
+              ]
+            }),
+            new docx.TableRow({
+              children: [
+                cfDocxCell(`${cfCbMark(d.decision === "進行工程變更")}進行工程變更    ${cfCbMark(d.decision === "不變更歸檔")}不變更歸檔`, cols[0] + cols[1] + cols[2] + cols[3], { colSpan: 4 })
+              ]
+            }),
+            new docx.TableRow({
+              children: [
+                cfDocxCell("工程變更完成通報參照檔/日期：" + (d.refNotice || ""), W, { colSpan: 6 })
+              ]
+            })
+          ];
+          return [new docx.Table({ width: { size: W, type: docx.WidthType.DXA }, columnWidths: cols, layout: docx.TableLayoutType.FIXED, rows })];
+        }
+      },
+
+      {
+        code: "R04-006",
+        version: "11",
+        name: "工程變更完成通報表",
+        desc: "工程變更完成後發行至各部門之正式通報表，含變更文件清單與現況風險評估。",
+        fileNoPrefix: "R04-006 工程變更完成通報表-",
+        dateLabel: "發文日期",
+        contentTitle: "變更內容",
+        defaultData(me) {
+          const today = getTodayIso();
+          const docFiles = {};
+          CF_R04006_DOCS.forEach(item => { docFiles[item.key] = { checked: false, note: "" }; });
+          return {
+            issueDate: today,
+            fileNo: "R04-006 工程變更完成通報表-" + today.replace(/-/g, ""),
+            departments: [],
+            modelCode: "",
+            productName: "",
+            timeLimit: "永久", // 永久 | 一次性 | 暫行 | 其他
+            timeLimitTemp: "",
+            timeLimitOther: "",
+            natures: [],
+            natureOther: "",
+            blocks: cfDefaultBlocks(),
+            docFiles,
+            risks: [
+              { text: "", choice: "" },
+              { text: "", choice: "" },
+              { text: "", choice: "" },
+              { text: "", choice: "" },
+              { text: "", choice: "" },
+              { text: "", choice: "" }
+            ],
+            stampIssueText: "",
+            remark: "",
+            approver: "",
+            supervisor: cfSupervisorName(me),
+            owner: me ? me.name : "",
+            tester: ""
+          };
+        },
+        syncMetaFromData(draft) {
+          draft.formDate = draft.formData.issueDate || draft.formDate || getTodayIso();
+          draft.fileNo = draft.formData.fileNo || "";
+          draft.modelCode = draft.formData.modelCode || "";
+        },
+        renderEditor(draft) {
+          const d = draft.formData;
+          const depts = Array.isArray(d.departments) ? d.departments : [];
+          const natures = Array.isArray(d.natures) ? d.natures : [];
+          const docFiles = d.docFiles || {};
+          const risks = Array.isArray(d.risks) ? d.risks : [];
+          return `
+            <div class="border border-[#262D30] bg-white text-[12.5px] text-[#1C2428] rounded-sm overflow-hidden">
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">發文日期</div>
+                <div class="col-span-3 px-2 py-1.5 border-r border-[#CFCAC0]">
+                  <input type="date" value="${esc(d.issueDate || '')}" oninput="cfSetField('issueDate', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">檔案編號</div>
+                <div class="col-span-5 px-2 py-1.5">
+                  <input type="text" value="${esc(d.fileNo || '')}" oninput="cfSetField('fileNo', this.value)" class="w-full px-2 py-1 border border-[#DDD8CE] rounded text-[12px] font-mono outline-none focus:border-[#4C5E6B]" />
+                </div>
+              </div>
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">發行部門</div>
+                <div class="col-span-10 px-2.5 py-2 space-y-1.5">
+                  <div class="flex flex-wrap gap-x-4 gap-y-1">
+                    ${CF_R04006_DEPTS_ROW1.map(dp => `<label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${depts.includes(dp) ? "checked" : ""} onchange="cfToggleArrayField('departments', '${esc(dp)}')" /><span>${esc(dp)}</span></label>`).join("")}
+                  </div>
+                  <div class="flex flex-wrap gap-x-4 gap-y-1">
+                    ${CF_R04006_DEPTS_ROW2.map(dp => `<label class="inline-flex items-center gap-1.5 cursor-pointer"><input type="checkbox" ${depts.includes(dp) ? "checked" : ""} onchange="cfToggleArrayField('departments', '${esc(dp)}')" /><span>${esc(dp)}</span></label>`).join("")}
+                  </div>
+                </div>
+              </div>
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">機型</div>
+                <div class="col-span-4 px-2 py-1.5 border-r border-[#CFCAC0]">
+                  <input type="text" list="cf-model-datalist" value="${esc(d.modelCode || '')}" oninput="cfSetField('modelCode', this.value)" placeholder="機型品號" class="w-full px-2 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">品名</div>
+                <div class="col-span-4 px-2 py-1.5">
+                  <input type="text" value="${esc(d.productName || '')}" oninput="cfSetField('productName', this.value)" placeholder="產品名稱" class="w-full px-2 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+              </div>
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">變更時限</div>
+                <div class="col-span-10 px-2.5 py-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  ${["永久", "一次性", "暫行", "其他"].map(tl => `
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input type="checkbox" ${d.timeLimit === tl ? "checked" : ""} onchange="cfSetField('timeLimit', this.checked ? '${tl}' : '', true)" />
+                      <span>${tl}</span>
+                    </label>
+                  `).join("")}
+                  ${d.timeLimit === "暫行" ? `<input type="text" value="${esc(d.timeLimitTemp || '')}" oninput="cfSetField('timeLimitTemp', this.value)" placeholder="填寫暫行期限" class="px-2 py-0.5 border border-[#DDD8CE] rounded text-[12px] w-40 outline-none focus:border-[#4C5E6B]" />` : ""}
+                  ${d.timeLimit === "其他" ? `<input type="text" value="${esc(d.timeLimitOther || '')}" oninput="cfSetField('timeLimitOther', this.value)" placeholder="說明其他時限" class="px-2 py-0.5 border border-[#DDD8CE] rounded text-[12px] w-40 outline-none focus:border-[#4C5E6B]" />` : ""}
+                </div>
+              </div>
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">變更性質</div>
+                <div class="col-span-10 px-2.5 py-2 flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                  ${CF_CHANGE_NATURES.map(n => `
+                    <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                      <input type="checkbox" ${natures.includes(n) ? "checked" : ""} onchange="cfToggleArrayField('natures', '${esc(n)}')" />
+                      <span>${esc(n)}</span>
+                    </label>
+                  `).join("")}
+                  ${natures.includes("其他") ? `<input type="text" value="${esc(d.natureOther || '')}" oninput="cfSetField('natureOther', this.value)" placeholder="請說明其他性質" class="px-2 py-0.5 border border-[#DDD8CE] rounded text-[12px] w-40 outline-none focus:border-[#4C5E6B]" />` : ""}
+                </div>
+              </div>
+              <div class="bg-[#F7F5F0] px-3 py-1.5 border-b border-[#8C9498] text-center font-medium">變更內容</div>
+              <div class="p-3 border-b border-[#8C9498] bg-[#FCFBF8]">
+                ${renderFormBlocksEditor(cfEnsureBlocks(d))}
+              </div>
+              <div class="bg-[#F7F5F0] px-3 py-1.5 border-b border-[#8C9498] text-center font-medium">變更文件（各部門若有需求請和研發部申請）</div>
+              <div class="p-2.5 border-b border-[#8C9498] space-y-1.5">
+                ${CF_R04006_DOCS.map(item => {
+                  const st = docFiles[item.key] || { checked: false, note: "" };
+                  return `
+                    <div class="flex items-center gap-2">
+                      <label class="inline-flex items-center gap-1.5 w-32 shrink-0 cursor-pointer">
+                        <input type="checkbox" ${st.checked ? "checked" : ""} onchange="cfSetR04006Doc('${item.key}', 'checked', this.checked)" />
+                        <span>${esc(item.label)}</span>
+                      </label>
+                      <input type="text" value="${esc(st.note || '')}" oninput="cfSetR04006Doc('${item.key}', 'note', this.value)" placeholder="(${esc(item.hint)})" class="flex-1 px-2 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                    </div>`;
+                }).join("")}
+              </div>
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-9 border-r border-[#CFCAC0]">
+                  <div class="bg-[#F7F5F0] px-2 py-1.5 border-b border-[#CFCAC0] flex items-center justify-between">
+                    <span class="font-medium mx-auto">現況評估(風險與機會)</span>
+                    <button type="button" onclick="cfAddR04006Risk()" class="text-[11px] px-2 py-0.5 rounded border border-[#CFCAC0] bg-white hover:border-[#4C5E6B]">＋列</button>
+                  </div>
+                  <div class="p-2 space-y-1.5">
+                    ${risks.map((rk, idx) => `
+                      <div class="flex items-center gap-2">
+                        <span class="text-[#7F7A72] font-bold">•</span>
+                        <input type="text" value="${esc(rk.text || '')}" oninput="cfSetR04006Risk(${idx}, 'text', this.value)" placeholder="評估項目 ${idx + 1}" class="flex-1 px-2 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                        <div class="flex items-center gap-2 shrink-0 text-[12px]">
+                          ${["是", "否", "其它"].map(opt => `
+                            <label class="inline-flex items-center gap-1 cursor-pointer">
+                              <input type="checkbox" ${rk.choice === opt ? "checked" : ""} onchange="cfSetR04006Risk(${idx}, 'choice', this.checked ? '${opt}' : '', true)" />
+                              <span>${opt}</span>
+                            </label>
+                          `).join("")}
+                        </div>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+                <div class="col-span-3 flex flex-col">
+                  <div class="bg-[#F7F5F0] px-2 py-1.5 border-b border-[#CFCAC0] text-center font-medium">發行章</div>
+                  <div class="flex-1 p-2 flex flex-col justify-end">
+                    <div class="text-[11.5px] text-[#7F7A72] mb-1">發文：</div>
+                    <input type="text" value="${esc(d.stampIssueText || '')}" oninput="cfSetField('stampIssueText', this.value)" placeholder="發文日期/文號" class="w-full px-2 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                  </div>
+                </div>
+              </div>
+              <div class="bg-[#F7F5F0] px-3 py-1 border-b border-[#8C9498] text-center font-medium">備註</div>
+              <div class="p-2 border-b border-[#8C9498]">
+                <textarea rows="2" oninput="cfSetField('remark', this.value)" placeholder="備註事項…" class="w-full px-2 py-1.5 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]">${esc(d.remark || '')}</textarea>
+              </div>
+              <div class="grid grid-cols-12">
+                <div class="col-span-1 bg-[#F7F5F0] px-1 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">核准</div>
+                <div class="col-span-2 px-1.5 py-1.5 border-r border-[#CFCAC0]"><input type="text" value="${esc(d.approver || '')}" oninput="cfSetField('approver', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px]" /></div>
+                <div class="col-span-2 bg-[#F7F5F0] px-1 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">直屬主管</div>
+                <div class="col-span-2 px-1.5 py-1.5 border-r border-[#CFCAC0]"><input type="text" value="${esc(d.supervisor || '')}" oninput="cfSetField('supervisor', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px]" /></div>
+                <div class="col-span-1 bg-[#F7F5F0] px-1 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">負責人</div>
+                <div class="col-span-2 px-1.5 py-1.5 border-r border-[#CFCAC0]"><input type="text" value="${esc(d.owner || '')}" oninput="cfSetField('owner', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px]" /></div>
+                <div class="col-span-1 bg-[#F7F5F0] px-1 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">測試</div>
+                <div class="col-span-1 px-1 py-1.5"><input type="text" value="${esc(d.tester || '')}" oninput="cfSetField('tester', this.value)" class="w-full px-1 py-1 border border-[#DDD8CE] rounded text-[12px]" /></div>
+              </div>
+            </div>`;
+        },
+        renderPrintHtml(rec, imgMap) {
+          const d = rec.formData || {};
+          const depts = Array.isArray(d.departments) ? d.departments : [];
+          const natures = Array.isArray(d.natures) ? d.natures : [];
+          const docFiles = d.docFiles || {};
+          const risks = Array.isArray(d.risks) && d.risks.length ? d.risks : [{ text: "", choice: "" }];
+          return `
+            <table class="cf-grid">
+              <colgroup>
+                <col style="width:12%" /><col style="width:13%" /><col style="width:13%" /><col style="width:13%" />
+                <col style="width:11%" /><col style="width:14%" /><col style="width:10%" /><col style="width:14%" />
+              </colgroup>
+              <tr>
+                <td class="cf-lbl">發文日期</td>
+                <td colspan="2">${cfFmtDateZh(d.issueDate)}</td>
+                <td class="cf-lbl">檔案編號</td>
+                <td colspan="4">${esc(d.fileNo || "R04-006 工程變更完成通報表-")}</td>
+              </tr>
+              <tr>
+                <td class="cf-lbl">發行部門</td>
+                <td colspan="7" style="line-height:1.6;">
+                  <div>${CF_R04006_DEPTS_ROW1.map(dp => `<span class="cf-cb">${cfCbMark(depts.includes(dp))}${esc(dp)}</span>`).join("")}</div>
+                  <div>${CF_R04006_DEPTS_ROW2.map(dp => `<span class="cf-cb">${cfCbMark(depts.includes(dp))}${esc(dp)}</span>`).join("")}</div>
+                </td>
+              </tr>
+              <tr><td class="cf-lbl">機型</td><td colspan="7">${esc(d.modelCode || "")}</td></tr>
+              <tr><td class="cf-lbl">品名</td><td colspan="7">${esc(d.productName || "")}</td></tr>
+              <tr>
+                <td class="cf-lbl">變更時限</td>
+                <td colspan="7">
+                  <span class="cf-cb">${cfCbMark(d.timeLimit === "永久")}永久</span>
+                  <span class="cf-cb">${cfCbMark(d.timeLimit === "一次性")}一次性</span>
+                  <span class="cf-cb">${cfCbMark(d.timeLimit === "暫行")}暫行(期限：${esc(d.timeLimitTemp || "      ")})</span>
+                  <span class="cf-cb">${cfCbMark(d.timeLimit === "其他")}其他${d.timeLimit === "其他" && d.timeLimitOther ? "：" + esc(d.timeLimitOther) : ""}</span>
+                </td>
+              </tr>
+              <tr>
+                <td class="cf-lbl">變更性質</td>
+                <td colspan="7">
+                  ${CF_CHANGE_NATURES.map(n => `<span class="cf-cb">${cfCbMark(natures.includes(n))}${esc(n)}${n === "其他" && natures.includes("其他") && d.natureOther ? "：" + esc(d.natureOther) : ""}</span>`).join("")}
+                </td>
+              </tr>
+              <tr><td colspan="8" class="cf-sec-hdr">變更內容</td></tr>
+              <tr><td colspan="8" class="cf-content-cell" style="min-height:48mm;">${renderFormBlocksPrintHtml(d.blocks, imgMap)}</td></tr>
+              <tr><td colspan="8" class="cf-sec-hdr">變更文件（各部門若有需求請和研發部申請）</td></tr>
+              <tr>
+                <td colspan="8" style="line-height:1.65; padding:4pt 8pt;">
+                  ${CF_R04006_DOCS.map(item => {
+                    const st = docFiles[item.key] || { checked: false, note: "" };
+                    return `<div>${cfCbMark(st.checked)} ${esc(item.label)}${st.note ? "　" + esc(st.note) : (item.hint ? `　<span style="color:#888;">(${esc(item.hint)})</span>` : "")}</div>`;
+                  }).join("")}
+                </td>
+              </tr>
+              <tr>
+                <td colspan="6" class="cf-sec-hdr">現況評估(風險與機會)</td>
+                <td colspan="2" class="cf-sec-hdr">發行章</td>
+              </tr>
+              <tr>
+                <td colspan="6" style="vertical-align:top; padding:4pt 6pt; line-height:1.65;">
+                  ${risks.map(rk => `
+                    <div style="display:flex; justify-content:space-between; gap:8pt;">
+                      <span>• ${esc(rk.text || "")}</span>
+                      <span style="white-space:nowrap;">${cfCbMark(rk.choice === "是")}是 ${cfCbMark(rk.choice === "否")}否 ${cfCbMark(rk.choice === "其它")}其它</span>
+                    </div>`).join("")}
+                </td>
+                <td colspan="2" style="vertical-align:bottom; padding:4pt 6pt;">
+                  <div>發文：${esc(d.stampIssueText || "")}</div>
+                </td>
+              </tr>
+              <tr><td colspan="8" class="cf-sec-hdr">備註</td></tr>
+              <tr><td colspan="8" style="min-height:18mm; vertical-align:top; white-space:pre-wrap;">${esc(d.remark || "")}</td></tr>
+              <tr>
+                <td class="cf-lbl">核准</td><td style="text-align:center;">${esc(d.approver || "")}</td>
+                <td class="cf-lbl">直屬主管</td><td style="text-align:center;">${esc(d.supervisor || "")}</td>
+                <td class="cf-lbl">負責人</td><td style="text-align:center;">${esc(d.owner || "")}</td>
+                <td class="cf-lbl">測試</td><td style="text-align:center;">${esc(d.tester || "")}</td>
+              </tr>
+            </table>`;
+        },
+        buildDocxBody(rec, imgMetaMap) {
+          const d = rec.formData || {};
+          const depts = Array.isArray(d.departments) ? d.departments : [];
+          const natures = Array.isArray(d.natures) ? d.natures : [];
+          const docFiles = d.docFiles || {};
+          const risks = Array.isArray(d.risks) && d.risks.length ? d.risks : [{ text: "", choice: "" }];
+          const W = 9906;
+          const cols = [1188, 1288, 1288, 1288, 1090, 1387, 990, 1387]; // sum = 9906
+          const deptLine1 = CF_R04006_DEPTS_ROW1.map(dp => `${cfCbMark(depts.includes(dp))}${dp}`).join("   ");
+          const deptLine2 = CF_R04006_DEPTS_ROW2.map(dp => `${cfCbMark(depts.includes(dp))}${dp}`).join("   ");
+          const tlText = `${cfCbMark(d.timeLimit === "永久")}永久   ${cfCbMark(d.timeLimit === "一次性")}一次性   ${cfCbMark(d.timeLimit === "暫行")}暫行(期限：${d.timeLimitTemp || "      "})   ${cfCbMark(d.timeLimit === "其他")}其他${d.timeLimit === "其他" && d.timeLimitOther ? "：" + d.timeLimitOther : ""}`;
+          const natureText = CF_CHANGE_NATURES.map(n => `${cfCbMark(natures.includes(n))}${n}${n === "其他" && natures.includes("其他") && d.natureOther ? "：" + d.natureOther : ""}`).join("  ");
+          const docParas = CF_R04006_DOCS.map(item => {
+            const st = docFiles[item.key] || { checked: false, note: "" };
+            const runs = [cfRun(`${cfCbMark(st.checked)} ${item.label}`)];
+            if (st.note) runs.push(cfRun("  " + st.note));
+            else if (item.hint) runs.push(cfRun(`  (${item.hint})`, { color: "888888" }));
+            return new docx.Paragraph({ spacing: { before: 30, after: 30 }, children: runs });
+          });
+          const riskParas = risks.map(rk => new docx.Paragraph({
+            spacing: { before: 30, after: 30 },
+            children: [
+              cfRun(`• ${rk.text || ""}   `),
+              cfRun(`${cfCbMark(rk.choice === "是")}是  ${cfCbMark(rk.choice === "否")}否  ${cfCbMark(rk.choice === "其它")}其它`)
+            ]
+          }));
+          const rows = [
+            new docx.TableRow({
+              children: [
+                cfDocxCell("發文日期", cols[0], { center: true }),
+                cfDocxCell(cfFmtDateZhPlain(d.issueDate), cols[1] + cols[2], { colSpan: 2, center: true }),
+                cfDocxCell("檔案編號", cols[3], { center: true }),
+                cfDocxCell(d.fileNo || "R04-006 工程變更完成通報表-", cols[4] + cols[5] + cols[6] + cols[7], { colSpan: 4 })
+              ]
+            }),
+            new docx.TableRow({
+              children: [
+                cfDocxCell("發行部門", cols[0], { center: true }),
+                cfDocxCell(deptLine1 + "\n" + deptLine2, W - cols[0], { colSpan: 7 })
+              ]
+            }),
+            new docx.TableRow({ children: [cfDocxCell("機型", cols[0], { center: true }), cfDocxCell(d.modelCode || "", W - cols[0], { colSpan: 7 })] }),
+            new docx.TableRow({ children: [cfDocxCell("品名", cols[0], { center: true }), cfDocxCell(d.productName || "", W - cols[0], { colSpan: 7 })] }),
+            new docx.TableRow({ children: [cfDocxCell("變更時限", cols[0], { center: true }), cfDocxCell(tlText, W - cols[0], { colSpan: 7 })] }),
+            new docx.TableRow({ children: [cfDocxCell("變更性質", cols[0], { center: true }), cfDocxCell(natureText, W - cols[0], { colSpan: 7 })] }),
+            new docx.TableRow({ children: [cfDocxCell("變更內容", W, { colSpan: 8, center: true })] }),
+            new docx.TableRow({
+              height: { value: 2600, rule: docx.HeightRule.ATLEAST },
+              children: [
+                new docx.TableCell({
+                  columnSpan: 8,
+                  width: { size: W, type: docx.WidthType.DXA },
+                  borders: cfDocxBorders(),
+                  margins: { top: 100, bottom: 100, left: 140, right: 140 },
+                  verticalAlign: docx.VerticalAlign.TOP,
+                  children: cfBuildDocxBlocks(d.blocks, imgMetaMap, W - 280)
+                })
+              ]
+            }),
+            new docx.TableRow({ children: [cfDocxCell("變更文件（各部門若有需求請和研發部申請）", W, { colSpan: 8, center: true })] }),
+            new docx.TableRow({
+              children: [
+                new docx.TableCell({
+                  columnSpan: 8,
+                  width: { size: W, type: docx.WidthType.DXA },
+                  borders: cfDocxBorders(),
+                  margins: { top: 80, bottom: 80, left: 140, right: 140 },
+                  children: docParas
+                })
+              ]
+            }),
+            new docx.TableRow({
+              children: [
+                cfDocxCell("現況評估(風險與機會)", cols[0] + cols[1] + cols[2] + cols[3] + cols[4] + cols[5], { colSpan: 6, center: true }),
+                cfDocxCell("發行章", cols[6] + cols[7], { colSpan: 2, center: true })
+              ]
+            }),
+            new docx.TableRow({
+              height: { value: 2100, rule: docx.HeightRule.ATLEAST },
+              children: [
+                new docx.TableCell({
+                  columnSpan: 6,
+                  width: { size: cols[0] + cols[1] + cols[2] + cols[3] + cols[4] + cols[5], type: docx.WidthType.DXA },
+                  borders: cfDocxBorders(),
+                  margins: { top: 80, bottom: 80, left: 120, right: 120 },
+                  verticalAlign: docx.VerticalAlign.TOP,
+                  children: riskParas
+                }),
+                new docx.TableCell({
+                  columnSpan: 2,
+                  width: { size: cols[6] + cols[7], type: docx.WidthType.DXA },
+                  borders: cfDocxBorders(),
+                  margins: { top: 80, bottom: 80, left: 100, right: 100 },
+                  verticalAlign: docx.VerticalAlign.BOTTOM,
+                  children: [new docx.Paragraph({ children: [cfRun("發文：" + (d.stampIssueText || ""))] })]
+                })
+              ]
+            }),
+            new docx.TableRow({ children: [cfDocxCell("備註", W, { colSpan: 8, center: true })] }),
+            new docx.TableRow({
+              height: { value: 900, rule: docx.HeightRule.ATLEAST },
+              children: [cfDocxCell(d.remark || "", W, { colSpan: 8, vAlign: docx.VerticalAlign.TOP })]
+            }),
+            new docx.TableRow({
+              height: { value: 520, rule: docx.HeightRule.ATLEAST },
+              children: [
+                cfDocxCell("核准", cols[0], { center: true }), cfDocxCell(d.approver || "", cols[1], { center: true }),
+                cfDocxCell("直屬主管", cols[2], { center: true }), cfDocxCell(d.supervisor || "", cols[3], { center: true }),
+                cfDocxCell("負責人", cols[4], { center: true }), cfDocxCell(d.owner || "", cols[5], { center: true }),
+                cfDocxCell("測試", cols[6], { center: true }), cfDocxCell(d.tester || "", cols[7], { center: true })
+              ]
+            })
+          ];
+          return [new docx.Table({ width: { size: W, type: docx.WidthType.DXA }, columnWidths: cols, layout: docx.TableLayoutType.FIXED, rows })];
+        }
+      },
+
+      {
+        code: "R04-007",
+        version: "07",
+        name: "工程變更說明",
+        desc: "詳細說明工程變更內容、圖面/表格/截圖對照，以及各項目修改日期與修改人。",
+        fileNoPrefix: "R04-007 工程變更說明-",
+        dateLabel: "填表日期",
+        contentTitle: "修改說明／修改內容",
+        defaultData(me) {
+          const today = getTodayIso();
+          const modRows = CF_R04007_LEFT_ITEMS.map((lName, idx) => ({
+            left: { label: lName, checked: false, custom: "", date: "", owner: "" },
+            right: { label: CF_R04007_RIGHT_ITEMS[idx], checked: false, custom: "", date: "", owner: "" }
+          }));
+          return {
+            fillDate: today,
+            fileNo: "R04-007 工程變更說明-" + today.replace(/-/g, ""),
+            modelCode: "",
+            blocks: cfDefaultBlocks(),
+            modRows,
+            approver: "",
+            supervisor: cfSupervisorName(me),
+            owner: me ? me.name : "",
+            tester: ""
+          };
+        },
+        syncMetaFromData(draft) {
+          draft.formDate = draft.formData.fillDate || draft.formDate || getTodayIso();
+          draft.fileNo = draft.formData.fileNo || "";
+          draft.modelCode = draft.formData.modelCode || "";
+        },
+        renderEditor(draft) {
+          const d = draft.formData;
+          const modRows = Array.isArray(d.modRows) ? d.modRows : [];
+          return `
+            <div class="border border-[#262D30] bg-white text-[12.5px] text-[#1C2428] rounded-sm overflow-hidden">
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">填表日期</div>
+                <div class="col-span-3 px-2 py-1.5 border-r border-[#CFCAC0]">
+                  <input type="date" value="${esc(d.fillDate || '')}" oninput="cfSetField('fillDate', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">檔案編號</div>
+                <div class="col-span-5 px-2 py-1.5">
+                  <input type="text" value="${esc(d.fileNo || '')}" oninput="cfSetField('fileNo', this.value)" class="w-full px-2 py-1 border border-[#DDD8CE] rounded text-[12px] font-mono outline-none focus:border-[#4C5E6B]" />
+                </div>
+              </div>
+              <div class="grid grid-cols-12 border-b border-[#8C9498]">
+                <div class="col-span-2 bg-[#F7F5F0] px-2 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">機型</div>
+                <div class="col-span-10 px-2 py-1.5">
+                  <input type="text" list="cf-model-datalist" value="${esc(d.modelCode || '')}" oninput="cfSetField('modelCode', this.value)" placeholder="機型品號" class="w-full px-2 py-1 border border-[#DDD8CE] rounded text-[12px] outline-none focus:border-[#4C5E6B]" />
+                </div>
+              </div>
+              <div class="bg-[#F7F5F0] px-3 py-1.5 border-b border-[#8C9498] text-center font-medium tracking-wider">修 改 說 明 ／ 修 改 內 容</div>
+              <div class="p-3 border-b border-[#8C9498] bg-[#FCFBF8]">
+                ${renderFormBlocksEditor(cfEnsureBlocks(d))}
+              </div>
+              <div class="overflow-x-auto border-b border-[#8C9498]">
+                <table class="w-full border-collapse text-[12px]">
+                  <thead>
+                    <tr class="bg-[#F7F5F0] border-b border-[#CFCAC0]">
+                      <th class="py-1.5 px-2 border-r border-[#CFCAC0] font-medium">修改項目</th>
+                      <th class="py-1.5 px-2 border-r border-[#CFCAC0] font-medium w-[124px]">修改日期</th>
+                      <th class="py-1.5 px-2 border-r border-[#8C9498] font-medium w-[78px]">修改人</th>
+                      <th class="py-1.5 px-2 border-r border-[#CFCAC0] font-medium">修改項目</th>
+                      <th class="py-1.5 px-2 border-r border-[#CFCAC0] font-medium w-[124px]">修改日期</th>
+                      <th class="py-1.5 px-2 font-medium w-[78px]">修改人</th>
+                    </tr>
+                  </thead>
+                  <tbody class="divide-y divide-[#EFECE4]">
+                    ${modRows.map((row, idx) => `
+                      <tr>
+                        ${["left", "right"].map((side, sIdx) => {
+                          const it = row[side] || {};
+                          return `
+                            <td class="px-2 py-1.5 border-r border-[#CFCAC0]">
+                              <label class="inline-flex items-center gap-1 cursor-pointer">
+                                <input type="checkbox" ${it.checked ? "checked" : ""} onchange="cfSetR04007Mod(${idx}, '${side}', 'checked', this.checked)" />
+                                <span>${esc(it.label || '')}</span>
+                              </label>
+                              ${it.label === "其他" ? `<input type="text" value="${esc(it.custom || '')}" oninput="cfSetR04007Mod(${idx}, '${side}', 'custom', this.value)" placeholder="說明" class="mt-1 w-full px-1.5 py-0.5 border border-[#DDD8CE] rounded text-[11.5px]" />` : ""}
+                            </td>
+                            <td class="px-1 py-1 border-r border-[#CFCAC0]">
+                              <input type="date" value="${esc(it.date || '')}" oninput="cfSetR04007Mod(${idx}, '${side}', 'date', this.value)" class="w-full px-1 py-0.5 border border-[#DDD8CE] rounded text-[11.5px]" />
+                            </td>
+                            <td class="px-1 py-1 ${sIdx === 0 ? 'border-r border-[#8C9498]' : ''}">
+                              <input type="text" value="${esc(it.owner || '')}" oninput="cfSetR04007Mod(${idx}, '${side}', 'owner', this.value)" class="w-full px-1.5 py-0.5 border border-[#DDD8CE] rounded text-[11.5px]" />
+                            </td>`;
+                        }).join("")}
+                      </tr>
+                    `).join("")}
+                  </tbody>
+                </table>
+              </div>
+              <div class="grid grid-cols-12">
+                <div class="col-span-1 bg-[#F7F5F0] px-1 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">核准</div>
+                <div class="col-span-2 px-1.5 py-1.5 border-r border-[#CFCAC0]"><input type="text" value="${esc(d.approver || '')}" oninput="cfSetField('approver', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px]" /></div>
+                <div class="col-span-2 bg-[#F7F5F0] px-1 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">直屬主管</div>
+                <div class="col-span-2 px-1.5 py-1.5 border-r border-[#CFCAC0]"><input type="text" value="${esc(d.supervisor || '')}" oninput="cfSetField('supervisor', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px]" /></div>
+                <div class="col-span-1 bg-[#F7F5F0] px-1 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">負責人</div>
+                <div class="col-span-2 px-1.5 py-1.5 border-r border-[#CFCAC0]"><input type="text" value="${esc(d.owner || '')}" oninput="cfSetField('owner', this.value)" class="w-full px-1.5 py-1 border border-[#DDD8CE] rounded text-[12px]" /></div>
+                <div class="col-span-1 bg-[#F7F5F0] px-1 py-2 border-r border-[#CFCAC0] flex items-center justify-center font-medium">測試</div>
+                <div class="col-span-1 px-1 py-1.5"><input type="text" value="${esc(d.tester || '')}" oninput="cfSetField('tester', this.value)" class="w-full px-1 py-1 border border-[#DDD8CE] rounded text-[12px]" /></div>
+              </div>
+            </div>`;
+        },
+        renderPrintHtml(rec, imgMap) {
+          const d = rec.formData || {};
+          const modRows = Array.isArray(d.modRows) ? d.modRows : [];
+          return `
+            <table class="cf-grid">
+              <colgroup>
+                <col style="width:18%" /><col style="width:19%" /><col style="width:13%" />
+                <col style="width:18%" /><col style="width:19%" /><col style="width:13%" />
+              </colgroup>
+              <tr>
+                <td class="cf-lbl">填表日期</td>
+                <td>${cfFmtDateZh(d.fillDate)}</td>
+                <td class="cf-lbl">檔案編號</td>
+                <td colspan="3">${esc(d.fileNo || "R04-007 工程變更說明-")}</td>
+              </tr>
+              <tr>
+                <td class="cf-lbl">機型</td>
+                <td colspan="5">${esc(d.modelCode || "")}</td>
+              </tr>
+              <tr><td colspan="6" class="cf-sec-hdr" style="letter-spacing:2pt;">修改說明／修改內容</td></tr>
+              <tr><td colspan="6" class="cf-content-cell" style="min-height:135mm;">${renderFormBlocksPrintHtml(d.blocks, imgMap)}</td></tr>
+              <tr>
+                <td class="cf-lbl">修改項目</td><td class="cf-lbl">修改日期</td><td class="cf-lbl">修改人</td>
+                <td class="cf-lbl">修改項目</td><td class="cf-lbl">修改日期</td><td class="cf-lbl">修改人</td>
+              </tr>
+              ${modRows.map(row => `
+                <tr>
+                  <td>${cfCbMark(row.left?.checked)}${esc(row.left?.label || "")}${row.left?.custom ? "：" + esc(row.left.custom) : ""}</td>
+                  <td style="text-align:center;">${cfFmtDateZh(row.left?.date)}</td>
+                  <td style="text-align:center;">${esc(row.left?.owner || "")}</td>
+                  <td>${cfCbMark(row.right?.checked)}${esc(row.right?.label || "")}${row.right?.custom ? "：" + esc(row.right.custom) : ""}</td>
+                  <td style="text-align:center;">${cfFmtDateZh(row.right?.date)}</td>
+                  <td style="text-align:center;">${esc(row.right?.owner || "")}</td>
+                </tr>`).join("")}
+            </table>
+            <table class="cf-grid" style="border-top:none;">
+              <colgroup>
+                <col style="width:10%" /><col style="width:15%" /><col style="width:13%" /><col style="width:12%" />
+                <col style="width:12%" /><col style="width:13%" /><col style="width:10%" /><col style="width:15%" />
+              </colgroup>
+              <tr>
+                <td class="cf-lbl" style="border-top:none;">核准</td><td style="border-top:none;text-align:center;">${esc(d.approver || "")}</td>
+                <td class="cf-lbl" style="border-top:none;">直屬主管</td><td style="border-top:none;text-align:center;">${esc(d.supervisor || "")}</td>
+                <td class="cf-lbl" style="border-top:none;">負責人</td><td style="border-top:none;text-align:center;">${esc(d.owner || "")}</td>
+                <td class="cf-lbl" style="border-top:none;">測試</td><td style="border-top:none;text-align:center;">${esc(d.tester || "")}</td>
+              </tr>
+            </table>`;
+        },
+        buildDocxBody(rec, imgMetaMap) {
+          const d = rec.formData || {};
+          const modRows = Array.isArray(d.modRows) ? d.modRows : [];
+          const W = 9906;
+          const cols = [1783, 1882, 1288, 1783, 1882, 1288]; // sum = 9906
+          const rows = [
+            new docx.TableRow({
+              children: [
+                cfDocxCell("填表日期", cols[0], { center: true }),
+                cfDocxCell(cfFmtDateZhPlain(d.fillDate), cols[1], { center: true }),
+                cfDocxCell("檔案編號", cols[2], { center: true }),
+                cfDocxCell(d.fileNo || "R04-007 工程變更說明-", cols[3] + cols[4] + cols[5], { colSpan: 3 })
+              ]
+            }),
+            new docx.TableRow({
+              children: [
+                cfDocxCell("機型", cols[0], { center: true }),
+                cfDocxCell(d.modelCode || "", W - cols[0], { colSpan: 5 })
+              ]
+            }),
+            new docx.TableRow({ children: [cfDocxCell("修 改 說 明 ／ 修 改 內 容", W, { colSpan: 6, center: true })] }),
+            new docx.TableRow({
+              height: { value: 7500, rule: docx.HeightRule.ATLEAST },
+              children: [
+                new docx.TableCell({
+                  columnSpan: 6,
+                  width: { size: W, type: docx.WidthType.DXA },
+                  borders: cfDocxBorders(),
+                  margins: { top: 120, bottom: 120, left: 150, right: 150 },
+                  verticalAlign: docx.VerticalAlign.TOP,
+                  children: cfBuildDocxBlocks(d.blocks, imgMetaMap, W - 300)
+                })
+              ]
+            }),
+            new docx.TableRow({
+              children: [
+                cfDocxCell("修改項目", cols[0], { center: true }),
+                cfDocxCell("修改日期", cols[1], { center: true }),
+                cfDocxCell("修改人", cols[2], { center: true }),
+                cfDocxCell("修改項目", cols[3], { center: true }),
+                cfDocxCell("修改日期", cols[4], { center: true }),
+                cfDocxCell("修改人", cols[5], { center: true })
+              ]
+            })
+          ];
+          modRows.forEach(row => {
+            rows.push(new docx.TableRow({
+              children: [
+                cfDocxCell(`${cfCbMark(row.left?.checked)}${row.left?.label || ""}${row.left?.custom ? "：" + row.left.custom : ""}`, cols[0]),
+                cfDocxCell(cfFmtDateZhPlain(row.left?.date), cols[1], { center: true }),
+                cfDocxCell(row.left?.owner || "", cols[2], { center: true }),
+                cfDocxCell(`${cfCbMark(row.right?.checked)}${row.right?.label || ""}${row.right?.custom ? "：" + row.right.custom : ""}`, cols[3]),
+                cfDocxCell(cfFmtDateZhPlain(row.right?.date), cols[4], { center: true }),
+                cfDocxCell(row.right?.owner || "", cols[5], { center: true })
+              ]
+            }));
+          });
+          const sigCols = [990, 1486, 1288, 1189, 1189, 1288, 990, 1486]; // sum = 9906
+          const sigTable = new docx.Table({
+            width: { size: W, type: docx.WidthType.DXA },
+            columnWidths: sigCols,
+            layout: docx.TableLayoutType.FIXED,
+            rows: [
+              new docx.TableRow({
+                height: { value: 520, rule: docx.HeightRule.ATLEAST },
+                children: [
+                  cfDocxCell("核准", sigCols[0], { center: true, noTopBorder: true }),
+                  cfDocxCell(d.approver || "", sigCols[1], { center: true, noTopBorder: true }),
+                  cfDocxCell("直屬主管", sigCols[2], { center: true, noTopBorder: true }),
+                  cfDocxCell(d.supervisor || "", sigCols[3], { center: true, noTopBorder: true }),
+                  cfDocxCell("負責人", sigCols[4], { center: true, noTopBorder: true }),
+                  cfDocxCell(d.owner || "", sigCols[5], { center: true, noTopBorder: true }),
+                  cfDocxCell("測試", sigCols[6], { center: true, noTopBorder: true }),
+                  cfDocxCell(d.tester || "", sigCols[7], { center: true, noTopBorder: true })
+                ]
+              })
+            ]
+          });
+          return [
+            new docx.Table({ width: { size: W, type: docx.WidthType.DXA }, columnWidths: cols, layout: docx.TableLayoutType.FIXED, rows }),
+            sigTable
+          ];
+        }
+      }
+    ];
+
+    function getCompanyFormTemplate(code) {
+      return COMPANY_FORM_TEMPLATES.find(t => t.code === code) || COMPANY_FORM_TEMPLATES[0];
+    }
+
+    // =========================================================================
+    // 中欄：已填寫表單清單（名稱以「日期 + 表單主題」開頭）
+    // =========================================================================
+    function renderCompanyFormsPage(root) {
+      const all = STATE.companyForms || [];
+      const flt = STATE.companyFormFilter || "ALL";
+      const q = (STATE.companyFormSearch || "").trim().toLowerCase();
+      const filtered = all.filter(f => {
+        if (flt !== "ALL" && f.templateCode !== flt) return false;
+        if (!q) return true;
+        return [f.formDate, f.topic, f.templateCode, f.fileNo, f.modelCode, getUserName(f.createdBy)]
+          .some(v => String(v || "").toLowerCase().includes(q));
+      });
+
+      setCenterChrome(
+        `<div class="flex items-center gap-3 min-w-0">
+          <h1 class="text-[16px] font-semibold text-[#1C2428] shrink-0">表單填寫與輸出</h1>
+          <span class="text-[12px] font-mono tabular-nums text-[#5E6B73] pl-2.5 border-l border-[#E2DED5]">共 ${all.length} 份</span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" onclick="openNewCompanyFormModal()" class="btn-primary text-white px-3 py-1.5 text-[12.5px] font-medium">＋ 新增表單</button>
+        </div>`,
+        `<div class="flex items-center gap-1.5 flex-wrap">
+          ${chip(flt === "ALL", `全部 (${all.length})`, "STATE.companyFormFilter='ALL'; renderPage();")}
+          ${COMPANY_FORM_TEMPLATES.map(t => {
+            const cnt = all.filter(x => x.templateCode === t.code).length;
+            return chip(flt === t.code, `${t.code} (${cnt})`, `STATE.companyFormFilter='${t.code}'; renderPage();`);
+          }).join("")}
+        </div>
+        <div class="flex items-center gap-2">
+          <input id="v3-cf-search" type="search" value="${esc(STATE.companyFormSearch || '')}"
+                 oncompositionstart="window._v3Composing=true" oncompositionend="window._v3Composing=false; handleSearchInput('companyFormSearch', this)"
+                 oninput="handleSearchInput('companyFormSearch', this)"
+                 placeholder="搜尋日期、主題、機型或檔號…"
+                 class="w-48 sm:w-56 px-2.5 py-1 text-[12px] border border-[#D3CEC4] rounded-md bg-white outline-none focus:border-[#4C5E6B]" />
+        </div>`
+      );
+
+      if (filtered.length === 0) {
+        root.innerHTML = emptyBox(all.length === 0
+          ? "目前還沒有已填寫的公司表單。按右上角「＋ 新增表單」選擇範本即可開始填寫並輸出 Word / PDF。"
+          : "找不到符合條件的表單。");
+        return;
+      }
+
+      root.innerHTML = `
+        <div class="bg-white border border-[#E2DED5] rounded-xl overflow-hidden divide-y divide-[#EFECE4]">
+          ${filtered.map(f => {
+            const tpl = getCompanyFormTemplate(f.templateCode);
+            const selected = STATE.activeCompanyFormId === f.formId && Boolean(STATE.companyFormDraft);
+            const displayName = `${f.formDate || "未填日期"} ${f.topic || "(未命名表單)"}`;
+            return `
+              <div onclick="openCompanyForm('${esc(f.formId)}')" class="px-4 py-3 flex items-center justify-between gap-3 cursor-pointer transition ${selected ? 'bg-[#EEF2F0]' : 'hover:bg-[#FAF9F6]'}">
+                <div class="min-w-0 flex-1">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="text-[13.5px] font-medium text-[#1C2428] truncate" title="${esc(displayName)}">${esc(displayName)}</span>
+                  </div>
+                  <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[11.5px] text-[#7A848A] mt-1">
+                    <span class="v4-tag-muted font-mono">${esc(f.templateCode)}</span>
+                    <span>${esc(tpl ? tpl.name : "")}</span>
+                    ${f.modelCode ? `<span class="font-mono text-[#46535A]">· ${esc(f.modelCode)}</span>` : ""}
+                    <span>· ${esc(getUserName(f.createdBy))}</span>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0" onclick="event.stopPropagation()">
+                  <button type="button" onclick="quickExportCompanyForm('${esc(f.formId)}', 'docx')" title="輸出 Word (.docx)" class="px-2 py-1 rounded border border-[#D3CEC4] bg-white hover:border-[#4C5E6B] text-[11.5px] text-[#2F4858]">Word</button>
+                  <button type="button" onclick="quickExportCompanyForm('${esc(f.formId)}', 'pdf')" title="輸出 PDF" class="px-2 py-1 rounded border border-[#D3CEC4] bg-white hover:border-[#4C5E6B] text-[11.5px] text-[#2F4858]">PDF</button>
+                </div>
+              </div>`;
+          }).join("")}
+        </div>`;
+    }
+
+    // =========================================================================
+    // 新增／載入／儲存／刪除公司表單
+    // =========================================================================
+    function openNewCompanyFormModal() {
+      if (!confirmLeaveIfDirty()) return;
+      const box = document.getElementById("new-company-form-list");
+      if (!box) return;
+      box.innerHTML = COMPANY_FORM_TEMPLATES.map(t => `
+        <button type="button" onclick="createCompanyFormFromTemplate('${esc(t.code)}')"
+                class="w-full text-left p-3.5 rounded-xl border border-[#DDD8CE] bg-white hover:border-[#4C5E6B] hover:bg-[#FAF9F6] transition flex items-start justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded bg-[#EDF2F5] text-[#2F4858] font-mono text-[11.5px] font-semibold">${esc(t.code)}</span>
+              <span class="text-[14px] font-semibold text-[#1C2428]">${esc(t.name)}</span>
+              <span class="text-[11px] text-[#7F7A72]">版次 ${esc(t.version)}</span>
+            </div>
+            <p class="text-[12px] text-[#57534C] mt-1.5 leading-relaxed">${esc(t.desc || "")}</p>
+          </div>
+          <span class="text-[#4C5E6B] font-medium shrink-0 self-center">填寫 →</span>
+        </button>
+      `).join("");
+      openModal("modal-new-company-form");
+    }
+
+    function createCompanyFormFromTemplate(code) {
+      closeModal("modal-new-company-form");
+      const tpl = getCompanyFormTemplate(code);
+      const data = tpl.defaultData(STATE.me);
+      const today = getTodayIso();
+      STATE.activeCompanyFormId = "NEW";
+      STATE.companyFormDraft = {
+        formId: "",
+        templateCode: tpl.code,
+        templateVersion: tpl.version,
+        formDate: today,
+        topic: "",
+        fileNo: data.fileNo || "",
+        modelCode: "",
+        createdBy: STATE.me ? STATE.me.account : "",
+        formData: data
+      };
+      setCompanyFormDirty(true);
+      STATE.rightOpen = true;
+      renderPage();
+      if (window.innerWidth < 1024) toggleMobileInspector(true);
+    }
+
+    async function openCompanyForm(formId) {
+      if (STATE.activeCompanyFormId === formId && STATE.companyFormDraft) {
+        STATE.rightOpen = true;
+        renderPage();
+        if (window.innerWidth < 1024) toggleMobileInspector(true);
+        return;
+      }
+      if (!confirmLeaveIfDirty()) return;
+      let detail = STATE.companyFormDetailCache[formId];
+      if (!detail) {
+        showBusy("正在載入公司表單…");
+        try {
+          const res = await apiGet("company_form_detail", { formId });
+          if (!res || res.status !== "success" || !res.form) {
+            showToast(res?.message || "無法載入表單內容");
+            return;
+          }
+          detail = res.form;
+          STATE.companyFormDetailCache[formId] = detail;
+        } finally {
+          hideBusy();
+        }
+      }
+      STATE.activeCompanyFormId = detail.formId;
+      STATE.companyFormDraft = JSON.parse(JSON.stringify(detail));
+      setCompanyFormDirty(false);
+      STATE.rightOpen = true;
+      renderPage();
+      if (window.innerWidth < 1024) toggleMobileInspector(true);
+      // 背景預載表單內所有雲端附圖
+      ensureFormImagesLoaded(STATE.companyFormDraft.formData?.blocks, true);
+    }
+
+    function closeCompanyFormInspector() {
+      if (!confirmLeaveIfDirty()) return;
+      setCompanyFormDirty(false);
+      STATE.activeCompanyFormId = "";
+      STATE.companyFormDraft = null;
+      STATE.rightOpen = false;
+      renderPage();
+    }
+
+    async function saveCurrentCompanyForm() {
+      const draft = STATE.companyFormDraft;
+      if (!draft) return;
+      const tpl = getCompanyFormTemplate(draft.templateCode);
+      if (tpl.syncMetaFromData) tpl.syncMetaFromData(draft);
+      if (!String(draft.topic || "").trim()) {
+        showToast("請先填寫「表單主題」（會顯示於中欄清單與輸出檔名）");
+        document.getElementById("cf-topic-input")?.focus();
+        return;
+      }
+      const res = await apiPost("save_company_form", {
+        formId: draft.formId || "",
+        templateCode: draft.templateCode,
+        templateVersion: draft.templateVersion || tpl.version,
+        formDate: draft.formDate || getTodayIso(),
+        topic: draft.topic.trim(),
+        fileNo: draft.fileNo || "",
+        modelCode: draft.modelCode || "",
+        formData: draft.formData || {}
+      });
+      if (res && res.status === "success") {
+        setCompanyFormDirty(false);
+        if (res.companyForms) STATE.companyForms = res.companyForms;
+        if (res.form) {
+          STATE.companyFormDetailCache[res.form.formId] = res.form;
+          STATE.activeCompanyFormId = res.form.formId;
+          STATE.companyFormDraft = JSON.parse(JSON.stringify(res.form));
+        }
+        renderSidebar();
+        renderPage();
+        showToast("表單已儲存至 Google Sheet");
+      } else {
+        showToast(res?.message || "儲存失敗");
+      }
+    }
+
+    async function deleteCurrentCompanyForm() {
+      const draft = STATE.companyFormDraft;
+      if (!draft || !draft.formId) return;
+      if (!confirm(`確定要刪除「${draft.formDate} ${draft.topic}」嗎？此操作無法復原。`)) return;
+      const res = await apiPost("delete_company_form", { formId: draft.formId });
+      if (res && res.status === "success") {
+        delete STATE.companyFormDetailCache[draft.formId];
+        if (res.companyForms) STATE.companyForms = res.companyForms;
+        setCompanyFormDirty(false);
+        STATE.activeCompanyFormId = "";
+        STATE.companyFormDraft = null;
+        STATE.rightOpen = false;
+        renderSidebar();
+        renderPage();
+        showToast("已刪除公司表單");
+      } else {
+        showToast(res?.message || "刪除失敗");
+      }
+    }
+
+    // =========================================================================
+    // 右欄：表單填寫介面與表單欄位更新輔助
+    // =========================================================================
+    function renderInspectorCompanyForm(hdr, body) {
+      const draft = STATE.companyFormDraft;
+      if (!draft) return;
+      const tpl = getCompanyFormTemplate(draft.templateCode);
+      const canDel = Boolean(draft.formId) && (draft.createdBy === STATE.me?.account || isMgrLocal());
+      hdr.innerHTML = `
+        <div class="flex items-center justify-between gap-2 w-full">
+          <div class="flex items-center gap-2 min-w-0">
+            <button type="button" onclick="closeCompanyFormInspector()" class="lg:hidden px-2 py-1 rounded border border-[#D3CEC4] text-[12px] text-[#57534C]">← 返回</button>
+            <span class="px-1.5 py-0.5 rounded bg-[#EDF2F5] text-[#2F4858] font-mono text-[11px] font-semibold shrink-0">${esc(tpl.code)}</span>
+            <span class="text-[13.5px] font-semibold text-[#1C2428] truncate">${esc(tpl.name)}</span>
+            ${STATE.companyFormDirty ? `<span class="text-[11px] text-[#B87D3B] font-medium shrink-0">● 未儲存</span>` : ""}
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button type="button" onclick="exportCurrentCompanyFormDocx()" class="btn-secondary px-2.5 py-1 text-[12px] font-medium">輸出 Word</button>
+            <button type="button" onclick="exportCurrentCompanyFormPdf()" class="btn-secondary px-2.5 py-1 text-[12px] font-medium">輸出 PDF</button>
+            <button type="button" onclick="saveCurrentCompanyForm()" class="btn-primary text-white px-3 py-1 text-[12px] font-medium">儲存</button>
+            ${canDel ? `<button type="button" onclick="deleteCurrentCompanyForm()" class="px-2 py-1 rounded text-[12px] text-[#A94438] hover:bg-[#F4E5E4]">刪除</button>` : ""}
+            <button type="button" onclick="closeCompanyFormInspector()" class="px-1.5 py-1 text-[#7F7A72] hover:text-[#252320]" title="關閉">✕</button>
+          </div>
+        </div>`;
+
+      body.innerHTML = `
+        ${cfModelDatalistHtml()}
+        <div class="space-y-3 pb-8">
+          <div class="p-3 rounded-lg bg-[#F7F5F0] border border-[#DDD8CE] flex flex-col sm:flex-row sm:items-center gap-2.5">
+            <div class="flex-1 min-w-0">
+              <label class="block text-[11.5px] text-[#57534C] mb-1 font-medium">表單主題 *（中欄清單顯示為：日期 + 表單主題）</label>
+              <input id="cf-topic-input" type="text" value="${esc(draft.topic || '')}" oninput="cfSetMeta('topic', this.value)"
+                     placeholder="例如：9PC-350A 電源保護電阻變更"
+                     class="w-full px-2.5 py-1.5 border border-[#CFCAC0] rounded bg-white text-[13px] outline-none focus:border-[#4C5E6B]" />
+            </div>
+            <div class="text-[11px] text-[#7F7A72] shrink-0 sm:text-right">
+              <div>表單編號：<span class="font-mono">${esc(tpl.code)}</span> / 版次 ${esc(tpl.version)}</div>
+              <div class="mt-0.5">支援 <kbd class="px-1 py-0.5 bg-white border border-[#CFCAC0] rounded text-[10px]">Ctrl+S</kbd> 儲存 · <kbd class="px-1 py-0.5 bg-white border border-[#CFCAC0] rounded text-[10px]">Ctrl+V</kbd> 貼圖</div>
+            </div>
+          </div>
+
+          <!-- 仿公司紙本表單抬頭 -->
+          <div class="bg-white border border-[#DDD8CE] rounded-lg p-3 sm:p-4 shadow-sm">
+            <div class="flex items-end justify-between gap-2 pb-2 mb-2 border-b border-[#EFECE4]">
+              <div class="w-24 hidden sm:block"></div>
+              <div class="flex-1 text-center">
+                <img src="${SUNTEX_LOGO_DATA_URL}" alt="上泰儀器股份有限公司" class="h-8 mx-auto object-contain" />
+                <div class="text-[16px] font-bold tracking-wider text-[#1C2428] mt-1">${esc(tpl.name)}</div>
+              </div>
+              <div class="w-28 text-right text-[11px] text-[#57534C] leading-tight shrink-0">
+                <div>表單編號：${esc(tpl.code)}</div>
+                <div>版次：${esc(tpl.version)}</div>
+              </div>
+            </div>
+            ${tpl.renderEditor(draft)}
+          </div>
+        </div>`;
+    }
+
+    function cfSetMeta(key, val) {
+      if (!STATE.companyFormDraft) return;
+      STATE.companyFormDraft[key] = val;
+      if (!STATE.companyFormDirty) { setCompanyFormDirty(true); }
+    }
+
+    function cfSetField(key, val, rerender = false) {
+      if (!STATE.companyFormDraft) return;
+      STATE.companyFormDraft.formData[key] = val;
+      const tpl = getCompanyFormTemplate(STATE.companyFormDraft.templateCode);
+      if (tpl.syncMetaFromData) tpl.syncMetaFromData(STATE.companyFormDraft);
+      setCompanyFormDirty(true);
+      if (rerender) renderRightInspector();
+    }
+
+    function cfToggleArrayField(key, item) {
+      if (!STATE.companyFormDraft) return;
+      const arr = Array.isArray(STATE.companyFormDraft.formData[key]) ? STATE.companyFormDraft.formData[key] : [];
+      const idx = arr.indexOf(item);
+      if (idx === -1) arr.push(item); else arr.splice(idx, 1);
+      STATE.companyFormDraft.formData[key] = arr;
+      setCompanyFormDirty(true);
+      renderRightInspector();
+    }
+
+    function cfSetR04006Doc(docKey, prop, val) {
+      if (!STATE.companyFormDraft) return;
+      const df = STATE.companyFormDraft.formData.docFiles || (STATE.companyFormDraft.formData.docFiles = {});
+      if (!df[docKey]) df[docKey] = { checked: false, note: "" };
+      df[docKey][prop] = val;
+      setCompanyFormDirty(true);
+    }
+
+    function cfSetR04006Risk(idx, prop, val, rerender = false) {
+      if (!STATE.companyFormDraft) return;
+      const risks = STATE.companyFormDraft.formData.risks || [];
+      if (!risks[idx]) return;
+      risks[idx][prop] = val;
+      setCompanyFormDirty(true);
+      if (rerender) renderRightInspector();
+    }
+
+    function cfAddR04006Risk() {
+      if (!STATE.companyFormDraft) return;
+      const risks = STATE.companyFormDraft.formData.risks || (STATE.companyFormDraft.formData.risks = []);
+      risks.push({ text: "", choice: "" });
+      setCompanyFormDirty(true);
+      renderRightInspector();
+    }
+
+    function cfSetR04007Mod(idx, side, prop, val) {
+      if (!STATE.companyFormDraft) return;
+      const rows = STATE.companyFormDraft.formData.modRows || [];
+      if (!rows[idx] || !rows[idx][side]) return;
+      rows[idx][side][prop] = val;
+      setCompanyFormDirty(true);
+    }
+
+    // =========================================================================
+    // 積木式區塊編輯器（文字 / 規則表格 / 圖片 混排）
+    // =========================================================================
+    function renderFormBlocksEditor(blocks) {
+      const list = Array.isArray(blocks) ? blocks : [];
+      return `
+        <div class="space-y-3">
+          ${list.map((blk, idx) => `
+            <div class="rounded-lg border border-[#DDD8CE] bg-white overflow-hidden">
+              <div class="px-2.5 py-1 bg-[#F4F2EC] border-b border-[#E8E4DA] flex items-center justify-between text-[11px] text-[#57534C]">
+                <span class="font-medium">${blk.type === "text" ? "文字段落" : blk.type === "table" ? "表格區塊" : "圖片區塊"} #${idx + 1}</span>
+                <div class="flex items-center gap-1">
+                  <button type="button" onclick="cfMoveBlock(${idx}, -1)" ${idx === 0 ? "disabled" : ""} class="px-1.5 py-0.5 rounded hover:bg-white disabled:opacity-30" title="上移">↑</button>
+                  <button type="button" onclick="cfMoveBlock(${idx}, 1)" ${idx === list.length - 1 ? "disabled" : ""} class="px-1.5 py-0.5 rounded hover:bg-white disabled:opacity-30" title="下移">↓</button>
+                  <button type="button" onclick="cfDeleteBlock(${idx})" class="px-1.5 py-0.5 rounded text-[#A94438] hover:bg-[#F4E5E4]" title="刪除此區塊">✕</button>
+                </div>
+              </div>
+              <div class="p-2.5">
+                ${blk.type === "text" ? renderFormTextBlockEditor(blk, idx)
+                  : blk.type === "table" ? renderFormTableBlockEditor(blk, idx)
+                  : renderFormImageBlockEditor(blk, idx)}
+              </div>
+            </div>
+          `).join("")}
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="cfAddBlock('text')" class="px-2.5 py-1 rounded border border-[#CFCAC0] bg-white hover:border-[#4C5E6B] text-[12px] text-[#2F4858]">＋ 文字段落</button>
+            <button type="button" onclick="cfAddBlock('table')" class="px-2.5 py-1 rounded border border-[#CFCAC0] bg-white hover:border-[#4C5E6B] text-[12px] text-[#2F4858]">＋ 插入表格</button>
+            <button type="button" onclick="cfAddBlock('image')" class="px-2.5 py-1 rounded border border-[#CFCAC0] bg-white hover:border-[#4C5E6B] text-[12px] text-[#2F4858]">＋ 插入圖片</button>
+            <span class="text-[11px] text-[#7F7A72]">提示：直接按 Ctrl+V 可將剪貼簿截圖插入為圖片區塊</span>
+          </div>
+        </div>`;
+    }
+
+    function renderFormTextBlockEditor(blk, idx) {
+      const lines = Math.max(3, String(blk.text || "").split("\n").length + 1);
+      return `<textarea rows="${Math.min(12, lines)}" oninput="cfUpdateTextBlock(${idx}, this.value)" placeholder="輸入說明內容（支援多行與條列）…" class="w-full px-2.5 py-1.5 border border-[#DDD8CE] rounded text-[12.5px] leading-relaxed outline-none focus:border-[#4C5E6B]">${esc(blk.text || "")}</textarea>`;
+    }
+
+    function renderFormTableBlockEditor(blk, idx) {
+      const rows = Array.isArray(blk.rows) && blk.rows.length ? blk.rows : [["項目", "變更前", "變更後"], ["", "", ""]];
+      const colCount = rows[0] ? rows[0].length : 3;
+      const hasHeader = blk.hasHeader !== false;
+      return `
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+            <div class="flex items-center gap-1.5 flex-wrap">
+              <button type="button" onclick="cfTableMutate(${idx}, 'addRow')" class="px-2 py-0.5 rounded border border-[#CFCAC0] bg-[#FAF9F6] hover:border-[#4C5E6B]">＋列</button>
+              <button type="button" onclick="cfTableMutate(${idx}, 'delRow')" class="px-2 py-0.5 rounded border border-[#CFCAC0] bg-[#FAF9F6] hover:border-[#4C5E6B]">－列</button>
+              <button type="button" onclick="cfTableMutate(${idx}, 'addCol')" class="px-2 py-0.5 rounded border border-[#CFCAC0] bg-[#FAF9F6] hover:border-[#4C5E6B]">＋欄</button>
+              <button type="button" onclick="cfTableMutate(${idx}, 'delCol')" class="px-2 py-0.5 rounded border border-[#CFCAC0] bg-[#FAF9F6] hover:border-[#4C5E6B]">－欄</button>
+              <button type="button" onclick="cfTablePasteExcel(${idx})" class="px-2 py-0.5 rounded border border-[#4C5E6B] text-[#2F4858] bg-[#EDF2F5] hover:bg-[#DCE4E8]">從 Excel 貼上</button>
+            </div>
+            <label class="inline-flex items-center gap-1 cursor-pointer text-[#57534C]">
+              <input type="checkbox" ${hasHeader ? "checked" : ""} onchange="cfTableToggleHeader(${idx}, this.checked)" />
+              <span>首列為表頭</span>
+            </label>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full border-collapse border border-[#CFCAC0] text-[12px]">
+              <tbody>
+                ${rows.map((r, rIdx) => `
+                  <tr class="${hasHeader && rIdx === 0 ? 'bg-[#F2F0EA] font-medium' : 'bg-white'}">
+                    ${Array.from({ length: colCount }).map((_, cIdx) => `
+                      <td class="border border-[#CFCAC0] p-0.5">
+                        <input type="text" value="${esc((r && r[cIdx]) || '')}" oninput="cfTableCellInput(${idx}, ${rIdx}, ${cIdx}, this.value)"
+                               class="w-full px-1.5 py-1 bg-transparent outline-none focus:bg-[#FCFBF8] text-[12px]" />
+                      </td>`).join("")}
+                  </tr>`).join("")}
+              </tbody>
+            </table>
+          </div>
+        </div>`;
+    }
+
+    function renderFormImageBlockEditor(blk, idx) {
+      const items = Array.isArray(blk.items) ? blk.items : [];
+      const layout = blk.layout === "pair" ? "pair" : "single";
+      const widthPct = Number(blk.widthPct || 80);
+      return `
+        <div class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-[11.5px]">
+            <div class="flex items-center gap-2">
+              <label class="px-2.5 py-1 rounded border border-[#4C5E6B] bg-[#EDF2F5] text-[#2F4858] cursor-pointer hover:bg-[#DCE4E8]">
+                上傳圖片
+                <input type="file" accept="image/*" multiple class="hidden" onchange="cfUploadBlockImages(${idx}, this.files); this.value='';" />
+              </label>
+              <select onchange="cfSetImageBlockProp(${idx}, 'layout', this.value)" class="px-2 py-1 border border-[#CFCAC0] rounded bg-white">
+                <option value="single" ${layout === "single" ? "selected" : ""}>單張置中</option>
+                <option value="pair" ${layout === "pair" ? "selected" : ""}>兩張並排</option>
+              </select>
+            </div>
+            ${layout === "single" ? `
+              <div class="flex items-center gap-1.5 text-[#57534C]">
+                <span>輸出寬度</span>
+                <input type="range" min="30" max="100" step="5" value="${widthPct}" oninput="cfSetImageBlockProp(${idx}, 'widthPct', Number(this.value), false); this.nextElementSibling.innerText=this.value+'%';" class="w-24" />
+                <span class="font-mono w-9 text-right">${widthPct}%</span>
+              </div>` : ""}
+          </div>
+          ${items.length === 0 ? `<div class="py-5 text-center text-[12px] text-[#7F7A72] border border-dashed border-[#CFCAC0] rounded bg-[#FAF9F6]">尚未加入圖片，請點上方「上傳圖片」或直接按 Ctrl+V 貼上截圖</div>` : `
+            <div class="grid ${layout === "pair" ? "grid-cols-2" : "grid-cols-1"} gap-3">
+              ${items.map((im, imIdx) => {
+                const src = STATE.imageCache[im.fileId] || "";
+                return `
+                  <div class="border border-[#E2DED5] rounded-lg p-2 bg-[#FAF9F6] space-y-1.5">
+                    <div class="relative flex justify-center bg-white rounded border border-[#EFECE4] p-1 min-h-[80px] items-center">
+                      ${src ? `<img src="${src}" class="max-h-56 object-contain rounded" />` : `<span class="text-[11px] text-[#7F7A72]">載入雲端圖片中…</span>`}
+                      <button type="button" onclick="cfRemoveBlockImage(${idx}, ${imIdx})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/60 text-white text-[10px] hover:bg-[#A94438]" title="移除此圖">✕</button>
+                    </div>
+                    <input type="text" value="${esc(im.caption || '')}" oninput="cfSetBlockImageCaption(${idx}, ${imIdx}, this.value)" placeholder="圖說（選填，會顯示於圖片下方）" class="w-full px-2 py-1 border border-[#DDD8CE] rounded bg-white text-[11.5px] outline-none focus:border-[#4C5E6B]" />
+                  </div>`;
+              }).join("")}
+            </div>`}
+        </div>`;
+    }
+
+    function cfAddBlock(type) {
+      if (!STATE.companyFormDraft) return;
+      const blocks = cfEnsureBlocks(STATE.companyFormDraft.formData);
+      const id = "blk_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+      if (type === "text") blocks.push({ id, type: "text", text: "" });
+      else if (type === "table") blocks.push({ id, type: "table", hasHeader: true, rows: [["項目", "變更前", "變更後"], ["", "", ""]] });
+      else blocks.push({ id, type: "image", layout: "single", widthPct: 80, items: [] });
+      setCompanyFormDirty(true);
+      renderRightInspector();
+    }
+
+    function cfMoveBlock(idx, delta) {
+      if (!STATE.companyFormDraft) return;
+      const blocks = cfEnsureBlocks(STATE.companyFormDraft.formData);
+      const to = idx + delta;
+      if (to < 0 || to >= blocks.length) return;
+      const [moved] = blocks.splice(idx, 1);
+      blocks.splice(to, 0, moved);
+      setCompanyFormDirty(true);
+      renderRightInspector();
+    }
+
+    function cfDeleteBlock(idx) {
+      if (!STATE.companyFormDraft) return;
+      const blocks = cfEnsureBlocks(STATE.companyFormDraft.formData);
+      blocks.splice(idx, 1);
+      if (blocks.length === 0) blocks.push({ id: "blk_" + Date.now(), type: "text", text: "" });
+      setCompanyFormDirty(true);
+      renderRightInspector();
+    }
+
+    function cfUpdateTextBlock(idx, val) {
+      if (!STATE.companyFormDraft) return;
+      const blk = cfEnsureBlocks(STATE.companyFormDraft.formData)[idx];
+      if (blk) { blk.text = val; setCompanyFormDirty(true); }
+    }
+
+    function cfTableCellInput(idx, rIdx, cIdx, val) {
+      if (!STATE.companyFormDraft) return;
+      const blk = cfEnsureBlocks(STATE.companyFormDraft.formData)[idx];
+      if (!blk || !blk.rows || !blk.rows[rIdx]) return;
+      blk.rows[rIdx][cIdx] = val;
+      setCompanyFormDirty(true);
+    }
+
+    function cfTableToggleHeader(idx, checked) {
+      if (!STATE.companyFormDraft) return;
+      const blk = cfEnsureBlocks(STATE.companyFormDraft.formData)[idx];
+      if (!blk) return;
+      blk.hasHeader = Boolean(checked);
+      setCompanyFormDirty(true);
+      renderRightInspector();
+    }
+
+    function cfTableMutate(idx, op) {
+      if (!STATE.companyFormDraft) return;
+      const blk = cfEnsureBlocks(STATE.companyFormDraft.formData)[idx];
+      if (!blk || !Array.isArray(blk.rows)) return;
+      const cols = blk.rows[0] ? blk.rows[0].length : 3;
+      if (op === "addRow") blk.rows.push(Array(cols).fill(""));
+      else if (op === "delRow" && blk.rows.length > 1) blk.rows.pop();
+      else if (op === "addCol" && cols < 10) blk.rows.forEach(r => r.push(""));
+      else if (op === "delCol" && cols > 1) blk.rows.forEach(r => r.pop());
+      setCompanyFormDirty(true);
+      renderRightInspector();
+    }
+
+    function cfTablePasteExcel(idx) {
+      if (!STATE.companyFormDraft) return;
+      const blk = cfEnsureBlocks(STATE.companyFormDraft.formData)[idx];
+      if (!blk) return;
+      const raw = prompt("請直接從 Excel 複製表格後貼上於此（以 Tab 分欄、換行分列）：");
+      if (!raw || !raw.trim()) return;
+      const lines = raw.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n").filter(l => l.length > 0);
+      const parsed = lines.map(l => l.split("\t"));
+      const maxCols = Math.max(1, ...parsed.map(r => r.length));
+      blk.rows = parsed.map(r => Array.from({ length: maxCols }, (_, i) => (r[i] || "").trim()));
+      setCompanyFormDirty(true);
+      renderRightInspector();
+      showToast(`已匯入 ${blk.rows.length} 列 × ${maxCols} 欄表格`);
+    }
+
+    function cfSetImageBlockProp(idx, prop, val, rerender = true) {
+      if (!STATE.companyFormDraft) return;
+      const blk = cfEnsureBlocks(STATE.companyFormDraft.formData)[idx];
+      if (!blk) return;
+      blk[prop] = val;
+      setCompanyFormDirty(true);
+      if (rerender) renderRightInspector();
+    }
+
+    function cfSetBlockImageCaption(idx, imIdx, val) {
+      if (!STATE.companyFormDraft) return;
+      const blk = cfEnsureBlocks(STATE.companyFormDraft.formData)[idx];
+      if (!blk || !blk.items || !blk.items[imIdx]) return;
+      blk.items[imIdx].caption = val;
+      setCompanyFormDirty(true);
+    }
+
+    function cfRemoveBlockImage(idx, imIdx) {
+      if (!STATE.companyFormDraft) return;
+      const blk = cfEnsureBlocks(STATE.companyFormDraft.formData)[idx];
+      if (!blk || !blk.items) return;
+      blk.items.splice(imIdx, 1);
+      setCompanyFormDirty(true);
+      renderRightInspector();
+    }
+
+    async function cfUploadBlockImages(idx, fileList) {
+      if (!STATE.companyFormDraft || !fileList || !fileList.length) return;
+      const blk = cfEnsureBlocks(STATE.companyFormDraft.formData)[idx];
+      if (!blk) return;
+      if (!Array.isArray(blk.items)) blk.items = [];
+      for (let i = 0; i < fileList.length; i++) {
+        const file = fileList[i];
+        try {
+          const dataUrl = await compressImageToJpeg(file, 1400, 0.85);
+          const res = await apiPost("upload_form_image", { base64Data: dataUrl });
+          if (res && res.status === "success" && res.fileId) {
+            STATE.imageCache[res.fileId] = dataUrl;
+            blk.items.push({ fileId: res.fileId, caption: "" });
+            setCompanyFormDirty(true);
+          } else {
+            showToast(res?.message || "圖片上傳失敗");
+          }
+        } catch (err) {
+          showToast("圖片處理失敗：" + err.message);
+        }
+      }
+      renderRightInspector();
+    }
+
+    async function handleFormImagePaste(file, caption) {
+      if (!STATE.companyFormDraft) return;
+      const blocks = cfEnsureBlocks(STATE.companyFormDraft.formData);
+      try {
+        const dataUrl = await compressImageToJpeg(file, 1400, 0.85);
+        const res = await apiPost("upload_form_image", { base64Data: dataUrl });
+        if (res && res.status === "success" && res.fileId) {
+          STATE.imageCache[res.fileId] = dataUrl;
+          // 若最後一個區塊是空的圖片區塊或單圖並排未滿，直接附加，否則新增一個圖片區塊
+          const last = blocks[blocks.length - 1];
+          if (last && last.type === "image" && (last.items.length === 0 || (last.layout === "pair" && last.items.length < 2))) {
+            last.items.push({ fileId: res.fileId, caption: caption || "" });
+          } else {
+            blocks.push({ id: "blk_" + Date.now(), type: "image", layout: "single", widthPct: 80, items: [{ fileId: res.fileId, caption: caption || "" }] });
+          }
+          setCompanyFormDirty(true);
+          renderRightInspector();
+          showToast("已貼上截圖並上傳至雲端");
+        } else {
+          showToast(res?.message || "圖片上傳失敗");
+        }
+      } catch (err) {
+        showToast("貼圖失敗：" + err.message);
+      }
+    }
+
+    async function ensureFormImagesLoaded(blocks, silent = false) {
+      const list = Array.isArray(blocks) ? blocks : [];
+      const ids = [];
+      list.forEach(b => {
+        if (b.type === "image" && Array.isArray(b.items)) {
+          b.items.forEach(im => {
+            if (im.fileId && !STATE.imageCache[im.fileId] && !ids.includes(im.fileId)) ids.push(im.fileId);
+          });
+        }
+      });
+      if (ids.length === 0) return;
+      if (!silent) showBusy(`正在下載表單附圖 (${ids.length} 張)…`);
+      try {
+        await Promise.all(ids.map(async fid => {
+          try {
+            const res = await apiGet("get_image", { fileId: fid });
+            if (res && res.status === "success" && res.dataUrl) STATE.imageCache[fid] = res.dataUrl;
+          } catch (e) {}
+        }));
+        if (STATE.nav === "forms" && STATE.companyFormDraft) renderRightInspector();
+      } finally {
+        if (!silent) hideBusy();
+      }
+    }
+
+    // =========================================================================
+    // 輸出：A4 PDF（專用列印版面，多頁自動重複上泰 Logo 表頭）
+    // =========================================================================
+    function renderFormBlocksPrintHtml(blocks, imgMap) {
+      const list = Array.isArray(blocks) ? blocks : [];
+      if (list.length === 0) return "&nbsp;";
+      return list.map(blk => {
+        if (blk.type === "text") {
+          if (!blk.text) return "";
+          return `<div style="white-space:pre-wrap; margin:3pt 0;">${esc(blk.text)}</div>`;
+        }
+        if (blk.type === "table") {
+          const rows = Array.isArray(blk.rows) ? blk.rows : [];
+          if (!rows.length) return "";
+          const hasHeader = blk.hasHeader !== false;
+          return `
+            <table class="cf-inner-table">
+              <tbody>
+                ${rows.map((r, rIdx) => `
+                  <tr>${r.map(cell => hasHeader && rIdx === 0 ? `<th>${esc(cell)}</th>` : `<td>${esc(cell)}</td>`).join("")}</tr>
+                `).join("")}
+              </tbody>
+            </table>`;
+        }
+        if (blk.type === "image") {
+          const items = (blk.items || []).filter(im => im.fileId && imgMap[im.fileId]);
+          if (!items.length) return "";
+          if (blk.layout === "pair" && items.length >= 2) {
+            let html = "";
+            for (let i = 0; i < items.length; i += 2) {
+              const pair = items.slice(i, i + 2);
+              html += `<div class="cf-img-pair">${pair.map(im => `
+                <div>
+                  <img src="${imgMap[im.fileId]}" style="max-width:100%; max-height:85mm; object-fit:contain; border:0.4pt solid #CCC;" />
+                  ${im.caption ? `<div class="cf-img-cap">${esc(im.caption)}</div>` : ""}
+                </div>`).join("")}</div>`;
+            }
+            return html;
+          }
+          const w = Math.max(30, Math.min(100, Number(blk.widthPct || 80)));
+          return items.map(im => `
+            <div class="cf-img-block">
+              <img src="${imgMap[im.fileId]}" style="width:${w}%; max-height:110mm; object-fit:contain; border:0.4pt solid #CCC;" />
+              ${im.caption ? `<div class="cf-img-cap">${esc(im.caption)}</div>` : ""}
+            </div>`).join("");
+        }
+        return "";
+      }).join("");
+    }
+
+    async function quickExportCompanyForm(formId, fmt) {
+      let rec = (STATE.activeCompanyFormId === formId && STATE.companyFormDraft) ? STATE.companyFormDraft : STATE.companyFormDetailCache[formId];
+      if (!rec) {
+        showBusy("正在讀取表單資料…");
+        try {
+          const res = await apiGet("company_form_detail", { formId });
+          if (!res || res.status !== "success" || !res.form) { showToast(res?.message || "讀取表單失敗"); return; }
+          rec = res.form;
+          STATE.companyFormDetailCache[formId] = rec;
+        } finally { hideBusy(); }
+      }
+      if (fmt === "docx") await exportCompanyFormRecordDocx(rec);
+      else await exportCompanyFormRecordPdf(rec);
+    }
+
+    async function exportCurrentCompanyFormPdf() {
+      if (!STATE.companyFormDraft) return;
+      await exportCompanyFormRecordPdf(STATE.companyFormDraft);
+    }
+
+    async function exportCompanyFormRecordPdf(rec) {
+      const tpl = getCompanyFormTemplate(rec.templateCode);
+      if (tpl.syncMetaFromData) tpl.syncMetaFromData(rec);
+      await ensureFormImagesLoaded(rec.formData?.blocks, false);
+      const sheet = document.getElementById("company-form-print-sheet");
+      if (!sheet) return;
+      sheet.innerHTML = `
+        <div class="cf-print-wrap">
+          <table class="cf-print-outer">
+            <thead>
+              <tr><td><img src="${SUNTEX_LOGO_DATA_URL}" class="cf-print-logo" alt="上泰儀器股份有限公司" /></td></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <div class="cf-print-title-row">
+                    <div class="cf-print-title-spacer"></div>
+                    <div class="cf-print-title">${esc(tpl.name)}</div>
+                    <div class="cf-print-meta">表單編號：${esc(tpl.code)}<br>版次：${esc(tpl.version)}</div>
+                  </div>
+                  ${tpl.renderPrintHtml(rec, STATE.imageCache)}
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>`;
+      const oldTitle = document.title;
+      const safeName = `${rec.formDate || getTodayIso()}_${(rec.topic || tpl.name).replace(/[\\/:*?"<>|]/g, "_")}`;
+      document.title = safeName;
+      document.body.classList.add("printing-company-form");
+      const cleanup = () => {
+        document.body.classList.remove("printing-company-form");
+        document.title = oldTitle;
+        window.removeEventListener("afterprint", cleanup);
+      };
+      window.addEventListener("afterprint", cleanup);
+      setTimeout(() => { window.print(); setTimeout(cleanup, 1200); }, 120);
+    }
+
+    // =========================================================================
+    // 輸出：標準 Word (.docx)（內嵌上泰 Logo 頁首、精確欄寬/框線/字型、表格與圖片原比例嵌入）
+    // =========================================================================
+    function cfBase64ToUint8(b64) {
+      const bin = atob(b64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      return arr;
+    }
+
+    function cfMeasureDataUrl(dataUrl) {
+      return new Promise(resolve => {
+        const img = new Image();
+        img.onload = () => resolve({ w: img.naturalWidth || 800, h: img.naturalHeight || 600 });
+        img.onerror = () => resolve({ w: 800, h: 600 });
+        img.src = dataUrl;
+      });
+    }
+
+    function cfRun(text, opts = {}) {
+      return new docx.TextRun({
+        text: String(text || ""),
+        bold: Boolean(opts.bold),
+        color: opts.color || "000000",
+        size: opts.size || 21, // 10.5pt
+        font: {
+          name: opts.font || "新細明體",
+          eastAsia: opts.font || "新細明體",
+          ascii: opts.ascii || "Times New Roman",
+          hAnsi: opts.ascii || "Times New Roman"
+        }
+      });
+    }
+
+    function cfDocxBorders(noTopBorder = false) {
+      const side = { style: docx.BorderStyle.SINGLE, size: 6, color: "000000" };
+      return {
+        top: noTopBorder ? { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" } : side,
+        bottom: side,
+        left: side,
+        right: side
+      };
+    }
+
+    function cfDocxCell(text, widthDxa, opts = {}) {
+      const lines = String(text || "").split("\n");
+      const paras = lines.map(line => new docx.Paragraph({
+        alignment: opts.center ? docx.AlignmentType.CENTER : docx.AlignmentType.LEFT,
+        spacing: { before: 40, after: 40 },
+        children: [cfRun(line, { bold: opts.bold, size: opts.size || 21 })]
+      }));
+      return new docx.TableCell({
+        columnSpan: opts.colSpan || undefined,
+        rowSpan: opts.rowSpan || undefined,
+        width: { size: widthDxa, type: docx.WidthType.DXA },
+        borders: cfDocxBorders(Boolean(opts.noTopBorder)),
+        verticalAlign: opts.vAlign || docx.VerticalAlign.CENTER,
+        margins: { top: 60, bottom: 60, left: 100, right: 100 },
+        children: paras
+      });
+    }
+
+    function cfBuildDocxBlocks(blocks, imgMetaMap, maxWidthDxa) {
+      const out = [];
+      const list = Array.isArray(blocks) ? blocks : [];
+      const maxPx = Math.round((maxWidthDxa / 1440) * 96); // ~630px
+      list.forEach(blk => {
+        if (blk.type === "text") {
+          const lines = String(blk.text || "").split("\n");
+          lines.forEach(line => {
+            out.push(new docx.Paragraph({
+              spacing: { before: 40, after: 40, line: 300 },
+              children: [cfRun(line, { size: 22 })]
+            }));
+          });
+        } else if (blk.type === "table") {
+          const rows = Array.isArray(blk.rows) ? blk.rows : [];
+          if (!rows.length) return;
+          const colCnt = Math.max(1, rows[0].length);
+          const colW = Math.floor(maxWidthDxa / colCnt);
+          const colWidths = Array(colCnt).fill(colW);
+          const hasHeader = blk.hasHeader !== false;
+          const tRows = rows.map((r, rIdx) => new docx.TableRow({
+            children: Array.from({ length: colCnt }).map((_, cIdx) => {
+              const isHdr = hasHeader && rIdx === 0;
+              return new docx.TableCell({
+                width: { size: colW, type: docx.WidthType.DXA },
+                borders: cfDocxBorders(),
+                shading: isHdr ? { fill: "F2F2F2" } : undefined,
+                margins: { top: 50, bottom: 50, left: 80, right: 80 },
+                children: [new docx.Paragraph({
+                  alignment: isHdr ? docx.AlignmentType.CENTER : docx.AlignmentType.LEFT,
+                  spacing: { before: 20, after: 20 },
+                  children: [cfRun((r && r[cIdx]) || "", { bold: isHdr, size: 20 })]
+                })]
+              });
+            })
+          }));
+          out.push(new docx.Table({
+            width: { size: colW * colCnt, type: docx.WidthType.DXA },
+            columnWidths: colWidths,
+            layout: docx.TableLayoutType.FIXED,
+            rows: tRows
+          }));
+          out.push(new docx.Paragraph({ spacing: { before: 40, after: 40 }, children: [] }));
+        } else if (blk.type === "image") {
+          const items = (blk.items || []).filter(im => im.fileId && imgMetaMap[im.fileId]);
+          if (!items.length) return;
+          const makeImgRuns = (im, targetMaxPx) => {
+            const meta = imgMetaMap[im.fileId];
+            let w = Math.min(targetMaxPx, meta.w);
+            let h = Math.round(w * (meta.h / meta.w));
+            if (h > 420) { h = 420; w = Math.round(h * (meta.w / meta.h)); }
+            const res = [new docx.Paragraph({
+              alignment: docx.AlignmentType.CENTER,
+              spacing: { before: 60, after: 30 },
+              children: [new docx.ImageRun({ data: meta.bytes, transformation: { width: w, height: h } })]
+            })];
+            if (im.caption) {
+              res.push(new docx.Paragraph({
+                alignment: docx.AlignmentType.CENTER,
+                spacing: { before: 10, after: 60 },
+                children: [cfRun(im.caption, { size: 19, color: "333333" })]
+              }));
+            }
+            return res;
+          };
+          if (blk.layout === "pair" && items.length >= 2) {
+            const halfDxa = Math.floor(maxWidthDxa / 2);
+            const halfPx = Math.floor((maxPx - 30) / 2);
+            const noBorder = {
+              top: { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" },
+              bottom: { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" },
+              left: { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" },
+              right: { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" }
+            };
+            for (let i = 0; i < items.length; i += 2) {
+              const leftIm = items[i], rightIm = items[i + 1];
+              out.push(new docx.Table({
+                width: { size: halfDxa * 2, type: docx.WidthType.DXA },
+                columnWidths: [halfDxa, halfDxa],
+                layout: docx.TableLayoutType.FIXED,
+                rows: [new docx.TableRow({
+                  children: [
+                    new docx.TableCell({ width: { size: halfDxa, type: docx.WidthType.DXA }, borders: noBorder, children: makeImgRuns(leftIm, halfPx) }),
+                    new docx.TableCell({ width: { size: halfDxa, type: docx.WidthType.DXA }, borders: noBorder, children: rightIm ? makeImgRuns(rightIm, halfPx) : [new docx.Paragraph({ children: [] })] })
+                  ]
+                })]
+              }));
+            }
+          } else {
+            const pct = Math.max(30, Math.min(100, Number(blk.widthPct || 80))) / 100;
+            const targetPx = Math.round(maxPx * pct);
+            items.forEach(im => { makeImgRuns(im, targetPx).forEach(p => out.push(p)); });
+          }
+        }
+      });
+      if (out.length === 0) out.push(new docx.Paragraph({ children: [cfRun("")] }));
+      return out;
+    }
+
+    async function exportCurrentCompanyFormDocx() {
+      if (!STATE.companyFormDraft) return;
+      await exportCompanyFormRecordDocx(STATE.companyFormDraft);
+    }
+
+    async function exportCompanyFormRecordDocx(rec) {
+      if (typeof window.docx === "undefined") {
+        showToast("Word 匯出元件尚未載入完成（需網路連線載入 docx.js），請稍後再試");
+        return;
+      }
+      const tpl = getCompanyFormTemplate(rec.templateCode);
+      if (tpl.syncMetaFromData) tpl.syncMetaFromData(rec);
+      await ensureFormImagesLoaded(rec.formData?.blocks, false);
+
+      showBusy("正在產生標準格式 Word (.docx) 檔案…");
+      try {
+        // 準備圖片位元組與真實寬高（維持原比例不變形）
+        const imgMetaMap = {};
+        const blocks = Array.isArray(rec.formData?.blocks) ? rec.formData.blocks : [];
+        for (const blk of blocks) {
+          if (blk.type === "image" && Array.isArray(blk.items)) {
+            for (const im of blk.items) {
+              if (im.fileId && STATE.imageCache[im.fileId] && !imgMetaMap[im.fileId]) {
+                const du = STATE.imageCache[im.fileId];
+                const dim = await cfMeasureDataUrl(du);
+                const b64 = du.replace(/^data:image\/[a-zA-Z0-9+.-]+;base64,/, "");
+                imgMetaMap[im.fileId] = { bytes: cfBase64ToUint8(b64), w: dim.w, h: dim.h };
+              }
+            }
+          }
+        }
+
+        const logoBytes = cfBase64ToUint8(SUNTEX_LOGO_B64);
+        const noBorder = {
+          top: { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" },
+          bottom: { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" },
+          left: { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" },
+          right: { style: docx.BorderStyle.NONE, size: 0, color: "FFFFFF" }
+        };
+        const titleTable = new docx.Table({
+          width: { size: 9906, type: docx.WidthType.DXA },
+          columnWidths: [2000, 5906, 2000],
+          layout: docx.TableLayoutType.FIXED,
+          rows: [new docx.TableRow({
+            children: [
+              new docx.TableCell({ width: { size: 2000, type: docx.WidthType.DXA }, borders: noBorder, children: [new docx.Paragraph({ children: [] })] }),
+              new docx.TableCell({
+                width: { size: 5906, type: docx.WidthType.DXA }, borders: noBorder, verticalAlign: docx.VerticalAlign.BOTTOM,
+                children: [new docx.Paragraph({
+                  alignment: docx.AlignmentType.CENTER,
+                  spacing: { before: 40, after: 80 },
+                  children: [cfRun(tpl.name, { bold: true, size: 34, font: "微軟正黑體" })]
+                })]
+              }),
+              new docx.TableCell({
+                width: { size: 2000, type: docx.WidthType.DXA }, borders: noBorder, verticalAlign: docx.VerticalAlign.BOTTOM,
+                children: [
+                  new docx.Paragraph({ alignment: docx.AlignmentType.RIGHT, spacing: { before: 0, after: 20 }, children: [cfRun("表單編號：" + tpl.code, { size: 18, font: "微軟正黑體" })] }),
+                  new docx.Paragraph({ alignment: docx.AlignmentType.RIGHT, spacing: { before: 0, after: 60 }, children: [cfRun("版次：" + tpl.version, { size: 18, font: "微軟正黑體" })] })
+                ]
+              })
+            ]
+          })]
+        });
+
+        const doc = new docx.Document({
+          sections: [{
+            properties: {
+              page: {
+                size: { width: 11906, height: 16838 }, // A4 portrait
+                margin: { top: 1050, right: 1000, bottom: 900, left: 1000, header: 420, footer: 420 }
+              }
+            },
+            headers: {
+              default: new docx.Header({
+                children: [new docx.Paragraph({
+                  alignment: docx.AlignmentType.CENTER,
+                  spacing: { before: 0, after: 80 },
+                  children: [new docx.ImageRun({ data: logoBytes, transformation: { width: 288, height: 54 } })]
+                })]
+              })
+            },
+            children: [titleTable, ...tpl.buildDocxBody(rec, imgMetaMap)]
+          }]
+        });
+
+        const blob = await docx.Packer.toBlob(doc);
+        const safeName = `${rec.formDate || getTodayIso()}_${(rec.topic || tpl.name).replace(/[\\/:*?"<>|]/g, "_")}.docx`;
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = safeName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        showToast("已匯出 Word 檔：" + safeName);
+      } catch (err) {
+        console.error("DOCX export error:", err);
+        showToast("Word 匯出失敗：" + err.message);
+      } finally {
+        hideBusy();
+      }
+    }
+
   </script>
 </body>
 </html>
