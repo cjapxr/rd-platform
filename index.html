@@ -1469,6 +1469,7 @@
         const res = await fetchWithTimeout(`${STATE.apiUrl}${sep}${qs}`, { method: "GET", redirect: "follow", cache: "no-store", credentials: "omit" }, 20000);
         const data = parseJsonSafe(await res.text());
         if (data && data.status === "unauthorized") handleSessionExpired();
+        if (data && data.code === "MUST_CHANGE_PASSWORD") promptForcedPasswordChange();
         return data;
       } catch (err) {
         return jsonpFallback(action, params);
@@ -1480,7 +1481,7 @@
         const cb = "rdv3_cb_" + Date.now() + "_" + Math.floor(Math.random() * 999);
         let done = false;
         const timer = setTimeout(() => { if (!done) { done = true; delete window[cb]; document.getElementById(cb)?.remove(); reject(new Error("雲端連線逾時")); } }, 15000);
-        window[cb] = resp => { if (!done) { done = true; clearTimeout(timer); delete window[cb]; document.getElementById(cb)?.remove(); if (resp?.status === "unauthorized") handleSessionExpired(); resolve(resp); } };
+        window[cb] = resp => { if (!done) { done = true; clearTimeout(timer); delete window[cb]; document.getElementById(cb)?.remove(); if (resp?.status === "unauthorized") handleSessionExpired(); if (resp?.code === "MUST_CHANGE_PASSWORD") promptForcedPasswordChange(); resolve(resp); } };
         const sep = STATE.apiUrl.includes("?") ? "&" : "?";
         const qs = new URLSearchParams({ action, token: STATE.token, callback: cb, _t: Date.now(), ...params }).toString();
         const sc = document.createElement("script");
@@ -1603,7 +1604,7 @@
         const out = parseJsonSafe(await res.text());
         if (out && out.status === "unauthorized") handleSessionExpired();
         if (out && out.code === "MUST_CHANGE_PASSWORD" && action !== "change_password") {
-          setTimeout(() => openForcedPasswordModal(""), 0);
+          promptForcedPasswordChange();
         }
         if (out && out.status === "error" && /未知 POST 動作/.test(out.message || "")) {
           out.message = "後端程式尚未更新到 V4.1，這項功能還不能使用（資料未儲存）。請管理員部署 RD_V41_Code.gs。";
@@ -1707,7 +1708,7 @@
         if (res.mustChangePassword || res.user?.mustChangePassword) {
           hideBusy(true);
           btn.innerText = "請先變更預設密碼...";
-          await openForcedPasswordModal(password);
+          if (!(await openForcedPasswordModal(password))) throw new Error("登入已失效，請重新登入");
           showBusy("正在載入平台資料…");
         } else {
           const bt = document.getElementById("busy-title");
@@ -1759,7 +1760,9 @@
       if (isExternalLocal()) {
         // 業務／工廠：只有產品資訊入口
         STATE.nav = "info";
-        STATE.infoTab = noticesNeedMyAck().length === 0 && myQuestionsAnswered().length > 0 ? "QUESTIONS" : "NOTICES";
+        STATE.infoTab = noticesNeedMyAck().length > 0 ? "NOTICES"
+          : (meetingNoticesNeedMyAck().length > 0 ? "MEETING_NOTICES"
+          : (myQuestionsAnswered().length > 0 ? "QUESTIONS" : "NOTICES"));
         STATE.infoFilter = "";
       } else if (isMgrLocal()) {
         STATE.nav = "projects";
@@ -1785,6 +1788,7 @@
     }
 
     function resetToLogin() {
+      cancelForcedPasswordModal();
       if (STATE.autoTimer) clearInterval(STATE.autoTimer);
       toggleMobileSidebar(false);
       toggleMobileInspector(false);
@@ -1794,6 +1798,7 @@
       STATE.users = []; STATE.projects = []; STATE.tasks = []; STATE.labTemplates = []; STATE.labReports = []; STATE.inbox = [];
       STATE.allUsers = []; STATE.meetings = []; STATE.meetingItems = []; STATE.models = []; STATE.notices = []; STATE.questions = []; STATE.ideas = [];
       STATE.inspectorInfo = null; STATE.inlineMiOp = null;
+      STATE.infoTab = "NOTICES"; STATE.infoFilter = "";
       STATE.rightOpen = false; STATE.selectedPrjId = ""; STATE.inspectorTaskId = ""; STATE.inspectorEngAcc = ""; STATE.inspectorAdminUserAcc = ""; STATE.sidebarManualExpand = false;
       STATE.ideaQuickPrivate = false;
       try { sessionStorage.clear(); } catch (e) {}
@@ -3175,7 +3180,7 @@
                           <span class="truncate ${msDone ? 'line-through text-[#859096]' : 'text-[#1C2428]'}">${esc(ms.title)}</span>
                         </div>
                         <div class="flex items-center gap-1 shrink-0">
-                          <button type="button" onclick="prefillMilestoneIssue('${esc(ms.title)}', '${esc(t.taskId)}')"
+                          <button type="button" onclick="prefillMilestoneIssue(${esc(JSON.stringify(ms.title || ""))}, ${esc(JSON.stringify(t.taskId || ""))})"
                                   class="opacity-0 group-hover:opacity-100 px-1.5 py-0.5 rounded text-[11px] text-[#68737A] hover:text-[#C2594B] hover:bg-[#FDF2F0] transition" title="針對此細項回報問題">回報</button>
                           ${!msDone && canEdit ? `
                             <input type="date" value="${esc(delayEditing ? STATE._inspDelayDraft.newDue : (ms.dueDate || ''))}"
@@ -3233,7 +3238,7 @@
                   <div class="flex flex-wrap gap-1">
                     ${helpUsers.map(u => {
                       const on = (STATE.actDraft.targets || []).includes(u.account);
-                      return `<button type="button" onclick="toggleInspectorHelpTarget('${esc(u.account)}')"
+                      return `<button type="button" onclick="toggleInspectorHelpTarget(${esc(JSON.stringify(u.account || ""))})"
                                       class="px-2 py-0.5 rounded text-[12px] border transition ${on ? 'bg-[#C2594B] text-white border-[#C2594B]' : 'bg-white text-[#5E6B73] border-[#DCD8CE] hover:border-[#C2594B]'}">${esc(u.name)}</button>`;
                     }).join("")}
                   </div>
@@ -3587,7 +3592,7 @@
       body.innerHTML = `
         <div class="space-y-2">
           ${squeezed.length === 0 ? `<div class="py-12 text-center text-[13px] text-[#859096]">目前無排程擠壓工作</div>` : squeezed.map(({ t, fc, due }) => `
-            <button type="button" onclick="selectInspectorEngineer('${esc(t.assigneeAccount)}')"
+            <button type="button" onclick="selectInspectorEngineer(${esc(JSON.stringify(t.assigneeAccount || ""))})"
                     class="w-full text-left p-2.5 rounded-lg border border-[#E7D4AF] bg-[#FBF4E6]/40 hover:border-[#C48332] transition space-y-1">
               <div class="flex items-center justify-between text-[12px]">
                 <span class="font-medium text-[#1C2428]">${esc(getUserName(t.assigneeAccount))}</span>
@@ -4187,7 +4192,7 @@
                       ? `需求天數：0天 ✎ ｜ 已達預估工期（點此補天數）`
                       : `需求天數：${fc.liveRemaining}天 ✎ ｜ 預估完成日：${esc(formatShortSlashDate(fc.forecastDate))}（動態推估）${squeezed ? ' · 排程擠壓' : ''}`}
                   </button>
-                  ${canEdit ? `<button type="button" onclick="openScheduleForecastModal('ALLOC', '${esc(t.assigneeAccount)}')" class="px-2 py-0.5 rounded-md border border-[#CFCBC2] bg-white hover:border-[#34424B] hover:bg-[#FAF9F6] text-[#34424B] font-medium text-[11px] shadow-sm transition">調整權重</button>` : ''}
+                  ${canEdit ? `<button type="button" onclick="openScheduleForecastModal('ALLOC', ${esc(JSON.stringify(t.assigneeAccount || ""))})" class="px-2 py-0.5 rounded-md border border-[#CFCBC2] bg-white hover:border-[#34424B] hover:bg-[#FAF9F6] text-[#34424B] font-medium text-[11px] shadow-sm transition">調整權重</button>` : ''}
                   ${staleBadge}
                 ` : (t.remainingDays !== null && t.remainingDays !== undefined
                   ? `<span>·</span><button type="button" onclick="quickEditTaskRemainingDays('${esc(t.taskId)}')" class="px-2.5 py-0.5 rounded-md border border-[#CFCBC2] bg-white hover:border-[#34424B] hover:bg-[#FAF9F6] font-mono text-[11px] text-[#3D484F] shadow-sm transition" title="點擊直接微調需求天數">需求天數：${t.remainingDays}天 ✎</button>`
@@ -4330,7 +4335,7 @@
                               <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white border border-[#CFCBC2] text-[#262D30] shadow-sm">
                                 ${renderUserAvatar(acc, "w-3.5 h-3.5 text-[8px]")}
                                 <span>${esc(getUserName(acc))}</span>
-                                <button type="button" onclick="removeActDraftTarget('${esc(acc)}')" class="text-[#949EA5] hover:text-[#C2594B] ml-0.5" title="移除此通知對象">✕</button>
+                                <button type="button" onclick="removeActDraftTarget(${esc(JSON.stringify(acc || ""))})" class="text-[#949EA5] hover:text-[#C2594B] ml-0.5" title="移除此通知對象">✕</button>
                               </span>
                             `).join("")}
                         ${addableUsers.length > 0 ? `
@@ -4883,7 +4888,7 @@
                           : (totalRem >= 15 ? `<span class="px-1.5 py-0.5 rounded bg-[#FBF4E6] text-[#946224] text-[11px] font-medium">高負載</span>`
                             : (peers.length === 0 ? (todoTasks.length > 0 ? `<span class="px-1.5 py-0.5 rounded bg-[#F3F2EE] text-[#5E6B73] text-[11px]">待啟動 ${todoTasks.length}</span>` : `<span class="text-[11px] text-[#9BA3A8]">空閒</span>`) : `<span class="text-[11px] text-[#859096]">正常</span>`));
                         return `
-                          <tr onclick="selectInspectorEngineer('${esc(u.account)}')"
+                          <tr onclick="selectInspectorEngineer(${esc(JSON.stringify(u.account || ""))})"
                               class="h-12 cursor-pointer transition ${selected ? 'bg-[#EEF2F0]' : 'hover:bg-[#FAF9F6]'}">
                             <td class="pl-4 pr-2 font-medium text-[#1C2428]">${esc(u.name)}</td>
                             <td class="px-2 text-right font-mono tabular-nums text-[#5E6B73]">${peers.length}${todoTasks.length > 0 ? ` <span class="text-[#9BA3A8]">/ ${todoTasks.length}</span>` : ''}</td>
@@ -5332,8 +5337,8 @@
                         ` : ''}
                       </div>
                       <div class="pt-3 border-t border-[#ECEAE3] flex items-center justify-between">
-                        <button type="button" onclick="openLabTemplatePage('${esc(tp.id)}')" class="text-[#526068] hover:text-[#262D30] font-medium hover:underline">編輯樣本</button>
-                        <button type="button" onclick="startNewLabReport('', '${esc(tp.id)}')" class="px-3 py-1.5 rounded-lg bg-[#34424B] hover:bg-[#28343B] text-white font-medium">以此樣本開新實驗 ›</button>
+                        <button type="button" onclick="openLabTemplatePage(${esc(JSON.stringify(tp.id || ""))})" class="text-[#526068] hover:text-[#262D30] font-medium hover:underline">編輯樣本</button>
+                        <button type="button" onclick="startNewLabReport('', ${esc(JSON.stringify(tp.id || ""))})" class="px-3 py-1.5 rounded-lg bg-[#34424B] hover:bg-[#28343B] text-white font-medium">以此樣本開新實驗 ›</button>
                       </div>
                     </div>
                   `;
@@ -6530,7 +6535,7 @@
                 <input id="adm-insp-pwd" type="password" placeholder="留空不變更" class="w-full px-2.5 py-1.5 bg-white border border-[#DCD8CE] rounded-md outline-none focus:border-[#34424B]">
               </div>
             </div>
-            <button type="button" onclick="submitInspectorUserBasic('${esc(u.account)}')" class="w-full btn-primary py-1.5 text-[12.5px]">儲存基本資料</button>
+            <button type="button" onclick="submitInspectorUserBasic(${esc(JSON.stringify(u.account || ""))})" class="w-full btn-primary py-1.5 text-[12.5px]">儲存基本資料</button>
           </div>
 
           <!-- 工作紀錄摘要與未完成工作交接 -->
@@ -6593,22 +6598,22 @@
                   </div>
                 ` : ''}
 
-                <button type="button" onclick="submitInspectorUserHandover('${esc(u.account)}')" class="w-full py-1.5 rounded-lg bg-[#2F4858] hover:bg-[#233845] text-white text-[12.5px] font-medium transition">確認轉派交接</button>
+                <button type="button" onclick="submitInspectorUserHandover(${esc(JSON.stringify(u.account || ""))})" class="w-full py-1.5 rounded-lg bg-[#2F4858] hover:bg-[#233845] text-white text-[12.5px] font-medium transition">確認轉派交接</button>
               </div>
             ` : ''}
 
             <!-- 停用與永久刪除操作 -->
             <div class="space-y-2">
               ${u.status !== "在職" ? `
-                <button type="button" onclick="toggleInspectorUserStatus('${esc(u.account)}', '在職')" class="w-full btn-secondary py-1.5 text-[12.5px]">恢復為在職</button>
+                <button type="button" onclick="toggleInspectorUserStatus(${esc(JSON.stringify(u.account || ""))}, '在職')" class="w-full btn-secondary py-1.5 text-[12.5px]">恢復為在職</button>
               ` : `
-                <button type="button" ${canDisable ? `onclick="toggleInspectorUserStatus('${esc(u.account)}', '停用')"` : 'disabled'}
+                <button type="button" ${canDisable ? `onclick="toggleInspectorUserStatus(${esc(JSON.stringify(u.account || ""))}, '停用')"` : 'disabled'}
                         class="w-full py-1.5 rounded-lg border text-[12.5px] font-medium transition ${canDisable ? 'border-[#C48332] text-[#946224] bg-white hover:bg-[#FBF4E6]' : 'border-[#E6E3DB] text-[#9BA3A8] bg-[#F7F6F2] cursor-not-allowed'}">
                   停用帳號${openTasks.length > 0 ? '（請先交接未完成工作）' : (isSelf ? '（不可停用自己）' : (isLastL1 ? '（不可停用最後管理員）' : ''))}
                 </button>
               `}
 
-              <button type="button" ${canDelete ? `onclick="deleteInspectorUser('${esc(u.account)}')"` : 'disabled'}
+              <button type="button" ${canDelete ? `onclick="deleteInspectorUser(${esc(JSON.stringify(u.account || ""))})"` : 'disabled'}
                       class="w-full py-1.5 rounded-lg border text-[12.5px] font-medium transition ${canDelete ? 'border-[#C2594B] text-[#C2594B] bg-white hover:bg-[#FDF2F0]' : 'border-[#E6E3DB] text-[#9BA3A8] bg-[#F7F6F2] cursor-not-allowed'}">
                 永久刪除帳號${openTasks.length > 0 ? '（請先交接未完成工作）' : (hasHistory ? '（已有歷史紀錄，僅可停用）' : (isSelf ? '（不可刪除自己）' : (isLastL1 ? '（不可刪除最後管理員）' : '')))}
               </button>
@@ -6657,7 +6662,7 @@
                     const selected = STATE.inspectorAdminUserAcc === u.account && STATE.rightOpen;
                     const openCnt = STATE.tasks.filter(t => t.assigneeAccount === u.account && t.status !== "已完成").length;
                     return `
-                      <tr onclick="selectInspectorAdminUser('${esc(u.account)}')"
+                      <tr onclick="selectInspectorAdminUser(${esc(JSON.stringify(u.account || ""))})"
                           class="cursor-pointer transition ${selected ? 'bg-[#EEF2F0]' : 'hover:bg-[#FAF9F6]'} ${u.status !== '在職' ? 'opacity-60' : ''}">
                         <td class="py-2.5 pl-4 pr-2 font-mono text-[12.5px]">${esc(u.account)}</td>
                         <td class="py-2.5 px-2">
@@ -7867,7 +7872,7 @@
                 const dot = cnt >= 4 ? "bg-[#C2594B]" : (cnt === 3 ? "bg-[#C48332]" : (cnt > 0 ? "bg-[#4F7B57]" : "bg-[#C8C6BE]"));
                 const on = _sfState.engineer === u.account;
                 return `
-                  <button type="button" onclick="loadSfEngineerDraft('${esc(u.account)}'); renderScheduleForecastModal();"
+                  <button type="button" onclick="loadSfEngineerDraft(${esc(JSON.stringify(u.account || ""))}); renderScheduleForecastModal();"
                           class="px-2.5 py-1.5 rounded-lg border text-[11.5px] flex items-center space-x-1.5 transition ${on ? 'border-[#34424B] bg-[#34424B] text-white font-semibold' : 'border-[#D6D3CA] bg-white text-[#46535A] hover:bg-[#F4F2EC]'}">
                     <span class="w-1.5 h-1.5 rounded-full ${dot}"></span>
                     <span>${esc(u.name)}</span>
@@ -8726,7 +8731,7 @@
       if (p?.fwOwner && p.fwOwner !== STATE.me?.account) quickList.push({ acc: p.fwOwner, label: "韌體負責人：" + getUserName(p.fwOwner), tag: "韌體" });
       if (p?.hwOwner && p.hwOwner !== STATE.me?.account) quickList.push({ acc: p.hwOwner, label: "硬體負責人：" + getUserName(p.hwOwner), tag: "硬體" });
       if (p?.meOwner && p.meOwner !== STATE.me?.account) quickList.push({ acc: p.meOwner, label: "機構負責人：" + getUserName(p.meOwner), tag: "機構" });
-      quickEl.innerHTML = quickList.map(q => `<button type="button" onclick="toggleSendCheckbox('${esc(q.acc)}')" class="px-2.5 py-1 rounded border border-[#D6D3CA] bg-[#FAF9F6] hover:bg-[#ECEAE3] text-[11px]">＋ ${esc(q.label)}</button>`).join("");
+      quickEl.innerHTML = quickList.map(q => `<button type="button" onclick="toggleSendCheckbox(${esc(JSON.stringify(q.acc || ""))})" class="px-2.5 py-1 rounded border border-[#D6D3CA] bg-[#FAF9F6] hover:bg-[#ECEAE3] text-[11px]">＋ ${esc(q.label)}</button>`).join("");
 
       const sentMap = {};
       (d.deliveries || []).forEach(del => { sentMap[del.account] = del; });
@@ -8795,7 +8800,7 @@
     }
     function renderTplSidebar() {
       document.getElementById("tpl-sidebar-list").innerHTML = STATE.labTemplates.map(tp => `
-        <button type="button" onclick="loadTemplateEditor('${esc(tp.id)}')" class="w-full text-left px-3 py-2 rounded-lg bg-white border border-[#E3E0D8] hover:border-[#34424B] transition">
+        <button type="button" onclick="loadTemplateEditor(${esc(JSON.stringify(tp.id || ""))})" class="w-full text-left px-3 py-2 rounded-lg bg-white border border-[#E3E0D8] hover:border-[#34424B] transition">
           <div class="font-medium text-[#262D30] truncate">${esc(tp.title)}</div>
           <div class="text-[10.5px] text-[#859096] font-mono">${esc(tp.id)} · ${(tp.items || []).length} 項</div>
         </button>
@@ -8957,17 +8962,34 @@
       });
     }
 
+    // 後端要求先改密碼時開啟視窗，完成後重新同步；視窗已開啟就不重開，避免清掉輸入中的內容
+    function promptForcedPasswordChange() {
+      if (_forcePwdResolve) return;
+      openForcedPasswordModal("").then(changed => { if (changed) syncBootstrap(true); });
+    }
+
+    // 登入已失效而回到登入頁時，收起無法手動關閉的改密碼視窗
+    function cancelForcedPasswordModal() {
+      if (!_forcePwdResolve) return;
+      resetPasswordModal();
+      const r = _forcePwdResolve; _forcePwdResolve = null; r(false);
+    }
+
+    function resetPasswordModal() {
+      ["pwd-old", "pwd-new", "pwd-new2"].forEach(id => { document.getElementById(id).value = ""; });
+      document.getElementById("pwd-force-notice").classList.add("hidden");
+      document.getElementById("pwd-close-x").classList.remove("hidden");
+      document.getElementById("pwd-cancel-btn").classList.remove("hidden");
+      closeModal("modal-password");
+    }
+
     async function submitChangePassword(e) {
       e.preventDefault();
       const newPwd = document.getElementById("pwd-new").value;
       if (newPwd !== document.getElementById("pwd-new2").value) { showToast("兩次輸入的新密碼不一致"); return; }
       const res = await apiPost("change_password", { oldPassword: document.getElementById("pwd-old").value, newPassword: newPwd });
       if (res && res.status === "success") {
-        ["pwd-old", "pwd-new", "pwd-new2"].forEach(id => { document.getElementById(id).value = ""; });
-        document.getElementById("pwd-force-notice").classList.add("hidden");
-        document.getElementById("pwd-close-x").classList.remove("hidden");
-        document.getElementById("pwd-cancel-btn").classList.remove("hidden");
-        closeModal("modal-password");
+        resetPasswordModal();
         if (STATE.me) STATE.me.mustChangePassword = false;
         showToast(res.message);
         if (_forcePwdResolve) { const r = _forcePwdResolve; _forcePwdResolve = null; r(true); }
@@ -9163,6 +9185,10 @@
     function noticeTargetsMe(n) { return n.status === "已發布" && (n.audiences || []).includes(myAudience()); }
     function iAckedNotice(n) { return (n.acks || []).some(a => a.account === STATE.me.account); }
     function noticesNeedMyAck() { return (STATE.notices || []).filter(n => n.needAck && noticeTargetsMe(n) && !iAckedNotice(n)); }
+    function meetingNoticesNeedMyAck() {
+      const acc = STATE.me?.account;
+      return (STATE.meetingNotices || []).filter(n => (n.targetAccounts || []).includes(acc) && !(n.ackedAccounts || []).includes(acc));
+    }
     function questionsWaitingMe() {
       if (isExternalLocal()) return [];
       return (STATE.questions || []).filter(q => q.status === "待回覆" && q.handlerAccount === STATE.me.account);
@@ -9787,6 +9813,7 @@
       const ext = isExternalLocal();
       const tab = STATE.infoTab || "NOTICES";
       const needAck = noticesNeedMyAck();
+      const needMnAck = ext ? meetingNoticesNeedMyAck() : [];
       const waitMe = questionsWaitingMe();
       const answered = myQuestionsAnswered();
       const notices = (STATE.notices || []).filter(n => ext ? true : (n.status === "已發布" || n.authorAccount === STATE.me.account || isMgrLocal()));
@@ -9795,13 +9822,15 @@
       const flt = STATE.infoFilter || "";
       const search = String(STATE.infoSearch || "").trim().toLowerCase();
       const newBtn = tab === "NOTICES" ? (ext ? "" : `<button type="button" onclick="openNoticeModal()" class="btn-primary text-white px-3 py-1.5 text-[12.5px] font-medium">＋ 發布通知</button>`)
+        : (tab === "MEETING_NOTICES" ? ""
         : (tab === "QUESTIONS" ? `<button type="button" onclick="openQuestionModal()" class="btn-primary text-white px-3 py-1.5 text-[12.5px] font-medium">＋ ${ext && myAudience() === "工廠" ? "回報／提問" : "提問"}</button>`
-        : (!ext && isMgrLocal() ? `<button type="button" onclick="openModelModal()" class="btn-primary text-white px-3 py-1.5 text-[12.5px] font-medium">＋ 新增機型</button>` : ""));
+        : (!ext && isMgrLocal() ? `<button type="button" onclick="openModelModal()" class="btn-primary text-white px-3 py-1.5 text-[12.5px] font-medium">＋ 新增機型</button>` : "")));
       setCenterChrome(
         `<div class="flex items-center gap-3 min-w-0">
           <h1 class="text-[16px] font-semibold text-[#1C2428] shrink-0">${ext ? "產品資訊" : "產品資訊"}</h1>
           <div class="flex items-center gap-2 text-[12px] font-mono tabular-nums text-[#5E6B73] pl-2.5 border-l border-[#E2DED5]">
             ${needAck.length ? `<span class="text-[#B85214] font-semibold">待確認 ${needAck.length}</span>` : `<span>通知 ${notices.filter(n => n.status === "已發布").length}</span>`}
+            ${ext && needMnAck.length ? `<span class="text-[#B85214] font-semibold">會議待確認 ${needMnAck.length}</span>` : ''}
             ${waitMe.length ? `<span class="text-[#C2594B] font-semibold">待我回覆 ${waitMe.length}</span>` : ''}
             ${ext && answered.length ? `<span class="text-[#2F4858] font-semibold">有新回覆 ${answered.length}</span>` : ''}
           </div>
@@ -9812,11 +9841,13 @@
         </div>`,
         `<div class="flex items-center gap-1 overflow-x-auto no-scrollbar text-[12.5px]">
           ${tabBtn(tab === "NOTICES", `產品通知`, "switchInfoTab('NOTICES')", needAck.length > 0)}
+          ${ext ? tabBtn(tab === "MEETING_NOTICES", `會議通知`, "switchInfoTab('MEETING_NOTICES')", needMnAck.length > 0) : ""}
           ${tabBtn(tab === "QUESTIONS", ext && myAudience() === "業務" ? `我的提問` : `提問與回報`, "switchInfoTab('QUESTIONS')", waitMe.length > 0 || (ext && answered.length > 0))}
           ${tabBtn(tab === "MODELS", `機型 (${models.length})`, "switchInfoTab('MODELS')")}
         </div>
         <div class="flex items-center gap-1.5 flex-wrap">
           ${tab === "NOTICES" ? [["", "全部"], ["ACK", `待我確認${needAck.length ? ' ' + needAck.length : ''}`]].concat(NOTICE_TYPES_LOCAL.map(t => [t, t])).map(([k, l]) => chip(flt === k, l, `STATE.infoFilter='${k}'; renderPage();`)).join("") : ""}
+          ${ext && tab === "MEETING_NOTICES" ? [["", "全部"], ["ACK", `待我確認${needMnAck.length ? ' ' + needMnAck.length : ''}`]].map(([k, l]) => chip(flt === k, l, `STATE.infoFilter='${k}'; renderPage();`)).join("") : ""}
           ${tab === "QUESTIONS" ? [["", "進行中"], ["MINE", ext ? "有新回覆" : "我處理的"], ["CLOSED", "已結案"], ["ALL", "全部"]].map(([k, l]) => chip(flt === k, l, `STATE.infoFilter='${k}'; renderPage();`)).join("") : ""}
         </div>`
       );
@@ -9828,6 +9859,38 @@
         else if (flt) list = list.filter(n => n.type === flt);
         root.innerHTML = list.length === 0 ? emptyBox(flt === "ACK" ? "沒有需要您確認的通知" : (ext ? "目前沒有發給您的產品通知" : "還沒有產品通知。零件停產、韌體變更、PCB 改版、變更文件發佈都可以從「＋ 發布通知」送出。")) : `
           <div class="bg-white border border-[#E2DED5] rounded-xl overflow-hidden divide-y divide-[#EFECE4]">${list.map(renderNoticeRow).join("")}</div>`;
+        return;
+      }
+      if (ext && tab === "MEETING_NOTICES") {
+        let list = (STATE.meetingNotices || []).filter(n => match(n.topic, n.location, n.content));
+        if (flt === "ACK") list = list.filter(n => needMnAck.includes(n));
+        root.innerHTML = list.length === 0 ? emptyBox(flt === "ACK" ? "沒有需要您確認的會議通知" : "目前沒有發給您的會議通知") : `
+          <div class="bg-white border border-[#E2DED5] rounded-xl overflow-hidden divide-y divide-[#EFECE4]">
+            ${list.map(n => {
+              const needMyAck = (n.targetAccounts || []).includes(STATE.me?.account) && !(n.ackedAccounts || []).includes(STATE.me?.account);
+              return `
+                <div onclick="selectInfo('meeting_notice','${esc(n.noticeId)}')" class="px-4 py-3 flex flex-wrap sm:flex-nowrap items-start justify-between gap-x-3 gap-y-2 cursor-pointer transition ${isInfoSelected('meeting_notice', n.noticeId) ? 'bg-[#EEF2F0]' : 'hover:bg-[#FAF9F6]'}">
+                  <div class="min-w-0 flex-1 basis-full sm:basis-auto">
+                    <div class="flex items-center gap-2 flex-wrap">
+                      <span class="px-1.5 py-0.5 rounded bg-[#EDF2F5] text-[#2F4858] font-mono text-[11px] font-semibold shrink-0">會議通知</span>
+                      <span class="text-[13.5px] font-medium text-[#1C2428] break-words">${esc(n.topic)}</span>
+                      ${needMyAck ? `<span class="v4-tag-ochre shrink-0">待確認</span>` : ""}
+                    </div>
+                    <div class="flex items-center flex-wrap gap-x-2 gap-y-0.5 text-[12px] text-[#57534C] mt-1">
+                      ${n.meetingTime ? `<span class="font-medium text-[#2F4858]">時間：${esc(n.meetingTime.replace('T', ' '))}</span>` : ""}
+                      ${n.location ? `<span>· 地點：${esc(n.location)}</span>` : ""}
+                      <span class="text-[#7A848A]">· 發起：${esc(getUserName(n.createdBy))}</span>
+                    </div>
+                    ${n.content ? `<div class="text-[12px] text-[#57534C] mt-1 line-clamp-2 whitespace-pre-wrap">${esc(n.content)}</div>` : ""}
+                  </div>
+                  <div class="flex items-center gap-2 shrink-0 ml-auto" onclick="event.stopPropagation()">
+                    ${needMyAck
+                      ? `<button type="button" onclick="ackMeetingNotice('${esc(n.noticeId)}')" class="btn-primary text-white px-3 py-1.5 text-[12px] font-medium shrink-0">✓ 確認已知悉</button>`
+                      : `<span class="text-[12px] text-[#355A3C]">✓ 已確認</span>`}
+                  </div>
+                </div>`;
+            }).join("")}
+          </div>`;
         return;
       }
       if (tab === "QUESTIONS") {
@@ -9852,7 +9915,7 @@
               const nCnt = (STATE.notices || []).filter(n => n.status === "已發布" && (n.models || []).includes(m.modelCode)).length;
               const lc = m.lifecycle === "已停產" ? "v4-tag-rose" : (m.lifecycle === "停產前通知" ? "v4-tag-ochre" : (m.lifecycle === "開發中" ? "v4-tag-muted" : "v4-tag-sage"));
               return `
-                <div onclick="selectInfo('model','${esc(m.modelCode)}')" class="grid grid-cols-2 md:grid-cols-[1.4fr_0.8fr_0.7fr_0.7fr_0.9fr_0.6fr] gap-x-3 gap-y-1 px-4 py-3 items-center cursor-pointer text-[13px] ${isInfoSelected('model', m.modelCode) ? 'bg-[#EEF2F0]' : 'hover:bg-[#FAF9F6]'}">
+                <div onclick="selectInfo('model',${esc(JSON.stringify(m.modelCode || ""))})" class="grid grid-cols-2 md:grid-cols-[1.4fr_0.8fr_0.7fr_0.7fr_0.9fr_0.6fr] gap-x-3 gap-y-1 px-4 py-3 items-center cursor-pointer text-[13px] ${isInfoSelected('model', m.modelCode) ? 'bg-[#EEF2F0]' : 'hover:bg-[#FAF9F6]'}">
                   <div class="min-w-0 col-span-2 md:col-span-1"><span class="font-mono font-medium text-[#1C2428]">${esc(m.modelCode)}</span> <span class="text-[#5E6B73] truncate">${esc(m.name)}</span></div>
                   <div><span class="md:hidden text-[11px] text-[#7A848A] mr-1">狀態</span><span class="${lc}">${esc(m.lifecycle)}</span></div>
                   <div class="font-mono text-[12.5px] text-[#46535A]"><span class="md:hidden font-sans text-[11px] text-[#7A848A] mr-1">韌體</span>${esc(m.fwVersion || "—")}</div>
@@ -9940,7 +10003,7 @@
           <div class="text-[12px] text-[#7A848A] mt-1">${esc(getUserName(n.authorAccount))} · ${esc(formatShortTime(n.createdAt))}${n.updatedAt && n.updatedAt !== n.createdAt ? ` · 更新 ${esc(formatShortTime(n.updatedAt))}` : ''}</div>
         </div>
         <div class="grid grid-cols-[72px_1fr] gap-y-1.5 text-[12.5px]">
-          ${(n.models || []).length ? `<div class="text-[#7A848A]">機型</div><div class="font-mono">${n.models.map(c => `<a href="#" onclick="event.preventDefault(); STATE.infoTab='MODELS'; selectInfo('model','${esc(c)}')" class="underline mr-1.5">${esc(c)}</a>`).join("")}</div>` : ''}
+          ${(n.models || []).length ? `<div class="text-[#7A848A]">機型</div><div class="font-mono">${n.models.map(c => `<a href="#" onclick="event.preventDefault(); STATE.infoTab='MODELS'; selectInfo('model',${esc(JSON.stringify(c || ""))})" class="underline mr-1.5">${esc(c)}</a>`).join("")}</div>` : ''}
           ${n.effectiveDate ? `<div class="text-[#7A848A]">${n.type === "零件停產" ? "最後日期" : (n.type === "會議約定" ? "會議日期" : "生效日")}</div><div>${effBadge(n.effectiveDate)}</div>` : ''}
           ${!ext ? `<div class="text-[#7A848A]">發送對象</div><div>${esc((n.audiences || []).join("、"))}</div>` : ''}
           ${n.link ? `<div class="text-[#7A848A]">附件</div><div class="truncate"><a href="${esc(n.link)}" target="_blank" rel="noopener" class="underline text-[#2F4858]">開啟連結</a></div>` : ''}
@@ -9997,7 +10060,7 @@
         <div>
           <div class="text-[15px] font-semibold text-[#1C2428] leading-snug">${esc(q.title)}</div>
           <div class="text-[12px] text-[#7A848A] mt-1">
-            ${q.modelCode ? `<a href="#" onclick="event.preventDefault(); STATE.infoTab='MODELS'; selectInfo('model','${esc(q.modelCode)}')" class="font-mono underline">${esc(q.modelCode)}</a> · ` : ''}
+            ${q.modelCode ? `<a href="#" onclick="event.preventDefault(); STATE.infoTab='MODELS'; selectInfo('model',${esc(JSON.stringify(q.modelCode || ""))})" class="font-mono underline">${esc(q.modelCode)}</a> · ` : ''}
             ${esc(asker ? asker.name : q.askerAccount)} 提出 · 處理：${esc(getUserName(q.handlerAccount) || "未指派")}
           </div>
           ${q.link ? `<div class="text-[12px] mt-1"><a href="${esc(q.link)}" target="_blank" rel="noopener" class="underline text-[#2F4858]">附件連結</a></div>` : ''}
@@ -10055,7 +10118,7 @@
       hdr.innerHTML = `
         <div class="min-w-0"><div class="font-semibold font-mono text-[#1C2428] truncate">${esc(m.modelCode)}</div><div class="text-[12px] text-[#7A848A] truncate">${esc(m.name)}</div></div>
         <div class="flex items-center gap-1.5 shrink-0">
-          ${canEdit ? `<button type="button" onclick="openModelModal('${esc(m.modelCode)}')" class="btn-secondary px-2.5 py-1 text-[12px]">編輯</button>` : ''}
+          ${canEdit ? `<button type="button" onclick="openModelModal(${esc(JSON.stringify(m.modelCode || ""))})" class="btn-secondary px-2.5 py-1 text-[12px]">編輯</button>` : ''}
           <button type="button" onclick="STATE.inspectorInfo=null; STATE.rightOpen=false; toggleMobileInspector(false); renderPage();" class="text-[#7A848A] hover:text-[#1C2428] px-1">✕</button>
         </div>`;
       body.innerHTML = `
@@ -10069,8 +10132,8 @@
         ${m.externalNote ? `<div class="p-3 rounded-lg bg-[#F7F5F0] text-[12.5px] whitespace-pre-wrap">${esc(m.externalNote)}</div>` : ''}
         ${!ext && m.internalNote ? `<div class="p-3 rounded-lg border border-dashed border-[#CFCAC0] text-[12.5px] text-[#46535A] whitespace-pre-wrap"><div class="text-[11.5px] text-[#8A612B] font-medium mb-1">內部備註 · 業務與工廠看不到</div>${esc(m.internalNote)}</div>` : ''}
         <div class="flex gap-2">
-          ${!ext ? `<button type="button" onclick="openNoticeModal('', { models: ['${esc(m.modelCode)}'] })" class="btn-secondary flex-1 py-1.5 text-[12px]">發布此機型通知</button>` : ''}
-          <button type="button" onclick="openQuestionModal({ modelCode: '${esc(m.modelCode)}' })" class="btn-secondary flex-1 py-1.5 text-[12px]">${ext && myAudience() === "工廠" ? "回報／提問" : "提問"}</button>
+          ${!ext ? `<button type="button" onclick="openNoticeModal('', ${esc(JSON.stringify({ models: [m.modelCode] }))})" class="btn-secondary flex-1 py-1.5 text-[12px]">發布此機型通知</button>` : ''}
+          <button type="button" onclick="openQuestionModal(${esc(JSON.stringify({ modelCode: m.modelCode }))})" class="btn-secondary flex-1 py-1.5 text-[12px]">${ext && myAudience() === "工廠" ? "回報／提問" : "提問"}</button>
         </div>
         ${prjs.length ? `<div><div class="text-[12px] font-semibold text-[#46535A] mb-1">相關專案</div>${prjs.map(p => `<div class="text-[12.5px] py-0.5"><a href="#" onclick="event.preventDefault(); switchNav('projects'); openProjectDetail('${esc(p.projectId)}');" class="hover:underline">${esc(p.name)}</a> <span class="text-[#859096]">${esc(p.status)}${p.phase ? ' · ' + esc(p.phase) : ''}</span></div>`).join("")}</div>` : ''}
         <div>
@@ -10516,10 +10579,12 @@
     function renderInspectorMeetingNotice(hdr, body, noticeId) {
       const n = (STATE.meetingNotices || []).find(x => x.noticeId === noticeId);
       if (!n) { hdr.innerHTML = ""; body.innerHTML = `<div class="text-[#859096]">此會議通知已刪除</div>`; return; }
+      const ext = isExternalLocal();
       const targets = n.targetAccounts || [];
       const acks = n.ackedAccounts || [];
       const needMyAck = targets.includes(STATE.me?.account) && !acks.includes(STATE.me?.account);
-      const isOwner = n.createdBy === STATE.me?.account;
+      const iAcked = acks.includes(STATE.me?.account);
+      const isOwner = !ext && n.createdBy === STATE.me?.account;
       hdr.innerHTML = `
         <div class="flex items-center justify-between gap-2 w-full">
           <div class="flex items-center gap-2 min-w-0">
@@ -10548,11 +10613,13 @@
             <div class="p-3 rounded-xl bg-[#FBF4E6] border border-[#E7D4AF] flex items-center justify-between gap-3">
               <span class="text-[12.5px] text-[#8A612B]">您在此會議通知名單中，請確認已知悉。</span>
               <button type="button" onclick="ackMeetingNotice('${esc(n.noticeId)}')" class="btn-primary text-white px-3 py-1.5 text-[12px] font-medium shrink-0">✓ 確認已知悉</button>
-            </div>` : ""}
+            </div>` : (ext && iAcked ? `
+            <div class="p-3 rounded-xl bg-[#ECF3ED] border border-[#CFE0D2] text-[12.5px] text-[#355A3C]">✓ 您已確認知悉此會議通知</div>` : "")}
           <div class="bg-white border border-[#E2DED5] rounded-xl p-3.5">
             <div class="text-[11.5px] font-semibold text-[#57534C] mb-1.5">會議內容</div>
             <div class="whitespace-pre-wrap leading-relaxed ${n.content ? 'text-[#252320]' : 'text-[#859096] italic'}">${n.content ? esc(n.content) : '（未填寫補充內容）'}</div>
           </div>
+          ${ext ? "" : `
           <div class="bg-white border border-[#E2DED5] rounded-xl p-3.5">
             <div class="text-[11.5px] font-semibold text-[#57534C] mb-2">通知人員確認狀態（${targets.filter(a => acks.includes(a)).length}/${targets.length}）</div>
             <div class="flex flex-wrap gap-1.5">
@@ -10563,8 +10630,8 @@
             </div>
           </div>
           <div class="flex justify-end">
-            <button type="button" onclick="openMeetingModal('', { title: '${esc(n.topic)}', date: '${esc(n.meetingTime ? n.meetingTime.substring(0, 10) : getTodayIso())}' })" class="btn-secondary px-3 py-1.5 text-[12px]">會後轉建會議紀錄 →</button>
-          </div>
+            <button type="button" onclick="openMeetingModal('', ${esc(JSON.stringify({ title: n.topic, date: n.meetingTime ? n.meetingTime.substring(0, 10) : getTodayIso() }))})" class="btn-secondary px-3 py-1.5 text-[12px]">會後轉建會議紀錄 →</button>
+          </div>`}
         </div>`;
     }
 
@@ -10605,8 +10672,10 @@
     // ---------- 外部人員（業務／工廠）左欄 ----------
     function renderExternalSidebar() {
       const tab = STATE.infoTab || "NOTICES";
+      const mnNeedAck = meetingNoticesNeedMyAck().length;
       const items = [
         { key: "NOTICES", label: "產品通知", count: noticesNeedMyAck().length, alert: noticesNeedMyAck().length > 0 },
+        { key: "MEETING_NOTICES", label: "會議通知", count: mnNeedAck, alert: mnNeedAck > 0 },
         { key: "QUESTIONS", label: myAudience() === "工廠" ? "提問與回報" : "我的提問", count: myQuestionsAnswered().length, alert: false, dot: myQuestionsAnswered().length > 0 },
         { key: "MODELS", label: "機型資訊", count: 0 }
       ];
